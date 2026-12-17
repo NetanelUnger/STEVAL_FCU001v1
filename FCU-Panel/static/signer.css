@@ -1,0 +1,10 @@
+#localKeys{margin-bottom:14px;padding:0 18px;font-size:.93rem}
+#localKeys summary{padding:13px 0;cursor:pointer;color:var(--accent);font-weight:600}
+#localKeys summary span{font-weight:400;padding-inline-start:8px}
+#localKeys p{line-height:1.65;margin:0 0 12px;max-width:94ch}
+#localKeys fieldset{border:0;padding:0;display:flex;flex-wrap:wrap;gap:12px;margin:0 0 18px;align-items:end;min-width:0}
+#localKeys label{display:block;flex:1 1 215px;min-width:0}
+#localKeys input{display:block;width:100%;margin-top:6px;font:inherit;color:var(--muted);padding:6px;background:var(--bg);border:1px solid var(--border);border-radius:8px}
+#localKeys input::file-selector-button{font:inherit;color:var(--ink);background:var(--soft);border:0;padding:4px 9px;border-radius:5px;cursor:pointer}
+#keyError{color:var(--error)}
+#localKeys fieldset:disabled{opacity:.65}

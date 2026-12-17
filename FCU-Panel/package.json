@@ -1,0 +1,18 @@
+{
+  "name": "steval-fcu001v1-panel",
+  "version": "3.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node server.cjs",
+    "docs": "node scripts/build.mjs --docs",
+    "test": "node --test test/*.test.cjs",
+    "build": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "marked": "18.4.2"
+  }
+}

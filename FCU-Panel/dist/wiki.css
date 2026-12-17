@@ -1,0 +1,58 @@
+.topline:has([data-tab="wiki"][aria-current]) .capture{display:none}
+.wikiGrid{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(300px,1fr);gap:18px;align-items:start}
+.wikiFigure{padding:20px 24px}
+.wikiFigure .minor{margin-block:5px 15px}
+.wikiGrid h2{margin:0}
+.wikiGrid h3{font-size:1.02rem;margin:0}
+.wikiNotes section + section{border-top:1px solid var(--border);padding-top:17px;margin-top:17px}
+.wikiNotes p,.wikiNotes ul{font-size:.94rem;line-height:1.65;margin:6px 0 0;color:var(--muted)}
+.wikiNotes ul{padding-inline-start:20px}
+.wikiNotes li{margin:5px 0}
+.wikiNotes bdi,.wikiNotes b{color:var(--ink)}
+.wikiNotes button,[data-go=wiki]{margin-top:12px}
+#fcu-motor-wiring [data-pick]{cursor:pointer}
+#fcu-motor-wiring [data-pick]:hover{fill:color-mix(in srgb,var(--ink) 8%,transparent)}
+.wikiSource{display:flex;justify-content:space-between;gap:5px 12px;flex-wrap:wrap;margin-top:18px;font-size:.84rem;color:var(--muted)}
+.wikiSource a{color:var(--accent);text-underline-offset:3px}
+#fcu-motor-wiring{--foreground:var(--ink);--background:var(--bg);--blue:var(--accent);--viz-series-1:var(--accent);--viz-series-2:var(--warn);--red:var(--error);border-radius:12px;background:var(--bg);padding:12px}
+#fcu-motor-wiring .btn{font:600 .92rem var(--mono);padding:7px 11px;min-height:39px;white-space:nowrap}
+#fcu-motor-wiring .btn:is([data-m="2"],[data-m="4"]){--rotor:var(--cc)}
+#fcu-motor-wiring .btn:is([data-m="1"],[data-m="3"]){--rotor:var(--cw)}
+#fcu-motor-wiring .btn[aria-pressed=true]{color:var(--rotor);border-color:var(--rotor);background:color-mix(in srgb,var(--rotor) 14%,var(--bg))}
+#fcu-motor-wiring .text-muted{font-size:.9rem;color:var(--muted)}
+#fcu-motor-wiring .details[aria-live]{padding-top:12px;border-top:1px solid var(--line);font-size:.94rem}
+#fcu-motor-wiring .picked{font:600 1rem var(--mono)}
+@media(pointer:coarse){#fcu-motor-wiring .btn{min-height:44px}}
+@media(max-width:940px){.wikiGrid{grid-template-columns:1fr}}
+@media(max-width:540px){.wikiFigure{padding:14px 9px}.wikiFigure h2{font-size:1.08rem}#fcu-motor-wiring{padding:12px 4px}}
+#fcu-motor-wiring{--ed:color-mix(in srgb,var(--foreground) 44%,var(--background));--rule:color-mix(in srgb,var(--foreground) 21%,var(--background));--tint:color-mix(in srgb,var(--foreground) 6%,var(--background));--plate:color-mix(in srgb,var(--blue) 8%,var(--background));--hot:color-mix(in srgb,var(--red) 76%,var(--foreground));--cw:color-mix(in srgb,var(--viz-series-1) 80%,var(--foreground));--cc:color-mix(in srgb,var(--viz-series-2) 80%,var(--foreground))}
+#fcu-motor-wiring .layout{position:relative;direction:ltr}
+#fcu-motor-wiring svg{display:block;width:100%;overflow:visible;font-family:inherit}
+#fcu-motor-wiring .mount{position:absolute;transform:translate(-50%,0);white-space:nowrap}
+#fcu-motor-wiring .details{text-align:center;display:flex;gap:6px 12px;align-items:center;justify-content:center;flex-wrap:wrap}
+#fcu-motor-wiring .trace-dot{transform-box:view-box;animation:rotor-spin 2.2s linear infinite}
+#fcu-motor-wiring .trace-dot.reverse{animation-direction:reverse}
+@keyframes rotor-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#fcu-motor-wiring .trace-dot{animation:none}}
+.bleDocs{margin-bottom:20px;padding-bottom:14px}
+.bleHead,.bleTools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.bleHead .minor{color:var(--accent);font-size:.8rem;text-align:right;letter-spacing:.04em;margin-bottom:4px}
+.bleDocs .bleHead h2{margin:0;padding:0;border:none}
+.bleDocs a{color:var(--accent);text-underline-offset:4px}
+.bleTools{margin:18px 0}
+.bleTools input{flex:1;min-width:min(100%,215px);padding:10px 14px;background:var(--bg);color:var(--ink);font:inherit;border:1px solid var(--border);border-radius:10px}
+.bleDocs details{border-top:1px solid var(--border);padding-block:4px}
+.bleDocs summary{cursor:pointer;font-size:1.03rem;font-weight:600;padding:12px 0}
+.bleDocs summary::marker,.bleDocs details[open] summary{color:var(--accent)}
+.bleDocs code{font-family:var(--mono);direction:ltr;unicode-bidi:isolate;overflow-wrap:anywhere;color:#8cead9}
+.bleDocs pre,.bleDocs .packetTable{overflow:auto;max-width:100%;margin-block:14px;border:1px solid var(--border);border-radius:10px;background:var(--bg)}
+.bleDocs pre{padding:14px;text-align:left;line-height:1.55;font-size:.88rem;white-space:pre}
+.bleDocs table{width:100%;border-collapse:collapse;font-size:.94rem}
+.bleDocs th,.bleDocs td{text-align:start;padding:10px 13px;border-bottom:1px solid var(--line);vertical-align:top}
+.bleDocs th{background:var(--soft);color:var(--muted);white-space:nowrap}
+.bleDocs td code{white-space:nowrap}
+.bleDocs tr:last-child td{border-bottom:0}
+.bleDocs p,.bleDocs li{margin-block:8px;overflow-wrap:anywhere}
+.bleDocs details p,.bleDocs li{color:#ccdaea}
+.bleDocs details strong{color:var(--ink)}
+@media(max-width:640px){.bleDocs{padding:17px}.bleTools input{width:100%}.bleDocs td,.bleDocs th{padding:9px}.bleDocs summary{font-size:1rem}}

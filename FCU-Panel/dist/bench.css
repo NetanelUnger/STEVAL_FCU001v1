@@ -1,0 +1,60 @@
+nav{flex-wrap:wrap}
+.benchLine,.driveActions,.proofRow,.safe{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+.benchLine>div>p{margin:4px 0 0}
+.benchStatus{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border);font-size:.87rem;padding:5px 12px;border-radius:18px;background:var(--surface);color:var(--muted)}
+.benchStatus:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.benchGrid{grid-template-columns:minmax(0,.95fr) minmax(0,1.18fr)}
+.plugMap{display:grid;grid-template-columns:repeat(5,1fr);width:100%;max-width:395px;margin:20px auto 0;gap:7px;align-items:center}
+.plugMap button,.plugMap>span{font:600 17px var(--mono);display:flex;flex-direction:column;gap:3px;align-items:center;padding:9px 3px;position:relative}
+.plugMap>span{color:var(--muted)}
+.plugMap small{font:14px "Segoe UI",sans-serif;color:var(--muted)}
+.plugMap [aria-pressed=true]{color:var(--accent);background:#113b35;border-color:var(--accent)}
+.plugMap [aria-pressed=true] small{color:inherit}
+.plugMap [aria-pressed=true]:after{content:"";position:absolute;bottom:-10px;border-top:6px solid var(--accent);border-inline:6px solid transparent}
+.pcbMap{position:relative;width:min(100%,390px);margin:10px auto;aspect-ratio:440/316;overflow:hidden;border-radius:12px;background:radial-gradient(#26405b,#0d1622)}
+.pcbMap:after{content:"";position:absolute;inset:auto 0 0;height:28%;background:linear-gradient(transparent,#0d1622)}
+.pcbMap img{width:115%;position:absolute;left:-5.5%;top:-3%}
+#plugFocus{position:absolute;top:5%;width:19%;height:20%;border-radius:7px;background:#53dfc02b;border:3px solid var(--accent);box-shadow:0 0 0 500px #03122655,0 0 17px #53dfc06b;transition:left .16s}
+#plugFocus[data-m="4"]{left:2.8%}#plugFocus[data-m="2"]{left:22.9%}#plugFocus[data-m="3"]{left:42.8%}#plugFocus[data-m="1"]{left:62.4%}
+.caution{color:#ffd394;background:#30261c;border:1px solid #604833;border-radius:10px;padding:11px 14px;margin-block:15px}
+.driveBox h2{font:600 1.17rem var(--mono);color:var(--accent)}
+#percent{font-size:1.6rem;color:var(--accent)}
+input{accent-color:var(--accent)}
+input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#power{width:100%;margin:6px 0;cursor:pointer;height:24px}
+.safe{flex-wrap:nowrap;justify-content:flex-start;gap:10px;color:#d4e1f3;font-size:.94rem;cursor:pointer}
+.safe input{margin:0;width:19px;height:19px;flex:none}
+.proofRow{justify-content:flex-start;border-top:1px solid var(--border);margin:15px 0;padding-top:15px}
+.driveActions{margin-top:18px;display:grid;grid-template-columns:1.6fr 1fr}
+.driveActions button{min-height:52px}
+#hold{user-select:none;touch-action:none;-webkit-touch-callout:none}
+#hold.running{background:var(--warn);color:#261700}
+#halt:enabled{background:#4a222d;color:#ffb9b2;border-color:#994657}
+#halt:hover:enabled{background:#702732}
+progress{width:100%;height:7px;appearance:none;border:0;border-radius:6px;overflow:hidden;margin:14px 0;background:#27354b}
+progress::-webkit-progress-bar{background:#27354b}
+progress::-webkit-progress-value{background:var(--accent)}
+#holdTime::-webkit-progress-value{background:var(--warn)}
+#directions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-top:15px}
+#directions label{font:600 15px var(--mono);color:#b7cde4;display:grid;gap:6px;text-align:right}
+#directions select{width:100%;padding:8px 12px;font-size:.9rem}
+.levelFace{position:relative;display:grid;place-items:center;width:min(84%,285px);aspect-ratio:1;margin:23px auto;border-radius:100%;border:1px solid #355768;background:linear-gradient(90deg,transparent 49.8%,#66849980 50%,transparent 50.3%),linear-gradient(0deg,transparent 49.8%,#66849980 50%,transparent 50.3%),repeating-radial-gradient(circle,#35576c 0 1px,transparent 1px 16.66%),radial-gradient(#17493e55,#0e1a29)}
+.levelFace span{position:absolute;top:9%;background:#112332;color:#8aa1be;font-size:.77rem;padding-inline:4px}
+.levelFace:before{content:'';width:11%;aspect-ratio:1;border-radius:50%;border:2px solid #53dfc0}
+#bubble{width:7%;aspect-ratio:1;position:absolute;border-radius:50%;background:#8ffce1;box-shadow:0 0 18px #53dfc0;transition:transform .08s linear}
+.triplet{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:6px;margin-block:18px 6px}
+.triplet div{background:#0e1825;border:1px solid var(--line);border-radius:12px;color:#b3c6d9;font:14px var(--mono);padding:10px 4px}
+.triplet b{display:block;color:var(--accent);margin-top:7px;font-size:1.18rem}
+.triplet div:nth-child(2) b{color:#89b8ff}.triplet div:nth-child(3) b{color:#ffb66e}
+.gainTable{display:grid;grid-template-columns:.8fr repeat(3,minmax(0,1fr));gap:11px 7px;margin:20px 0 8px;align-items:center;font:15px var(--mono)}
+.gainTable span{color:var(--muted);text-align:center}
+.gainTable input{width:100%;min-width:0;border-radius:8px;border:1px solid #34465d;background:#0d1826;color:#edf4ff;font:inherit;min-height:42px;padding:5px 2px;text-align:center}
+.gainTable input:invalid{border-color:var(--error)}
+.gainTable b:nth-of-type(1){color:var(--accent)}.gainTable b:nth-of-type(2){color:#89b8ff}.gainTable b:nth-of-type(3){color:#ffb66e}
+.pidChart{flex:1;min-height:215px;position:relative;display:grid;place-items:center;direction:ltr}
+#pidGraph{width:100%;height:100%;position:absolute;inset:0}
+#pidEmpty{position:relative;background:var(--surface);padding:10px;color:var(--muted);text-align:center}
+#gyroTrim,#accTrim{font-size:.9rem}
+@media(max-width:950px){.benchGrid{grid-template-columns:1fr}.pcbMap{aspect-ratio:440/174}.levelFace{max-width:210px}#directions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:705px){nav{grid-template-columns:repeat(3,minmax(0,1fr))}.benchLine{gap:8px}.driveActions button{font-size:.88rem;padding:9px 6px}.driveActions{gap:6px}.triplet b{font-size:.97rem}.gainTable{gap:9px 4px;font-size:14px}.box dd{max-width:58%}#directions{gap:10px}.pcbMap img{top:-5%}#plugFocus{height:37%;top:8%}}
+@media(min-width:706px) and (max-width:950px){#plugFocus{height:37%;top:10%}}

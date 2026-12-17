@@ -1,0 +1,724 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c131e">
+  <title>בקר הטיסה · STEVAL-FCU001V1</title>
+  <link rel="icon" href="board.svg">
+  <link rel="stylesheet" href="panel.css">
+  <link rel="stylesheet" href="bench.css">
+  <link rel="stylesheet" href="remote.css">
+  <link rel="stylesheet" href="update.css">
+  <link rel="stylesheet" href="wiki.css">
+  <script defer src="wiki.js"></script>
+  <script defer src="protocol.js"></script>
+  <script defer src="bench.js"></script>
+  <script defer src="remote.js"></script>
+  <script defer src="update.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+  <symbol id="i-radio" viewBox="0 0 24 24"><path d="m8 8-3-6m11 6 3-6M7 8h10a4 4 0 0 1 4 4v6a3 3 0 0 1-5.5 1.6L14 18h-4l-1.5 1.6A3 3 0 0 1 3 18v-6a4 4 0 0 1 4-4Z"/><circle cx="8" cy="13" r="1.5"/><circle cx="16" cy="13" r="1.5"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-drone"><circle cx="5.5" cy="5.5" r="4"/><circle cx="18.5" cy="5.5" r="4"/><circle cx="5.5" cy="18.5" r="4"/><circle cx="18.5" cy="18.5" r="4"/><path d="m5 5 14 14M19 5 5 19"/><rect x="9" y="9" width="6" height="6" rx="1.5" fill="currentColor"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-bluetooth"><path d="m6 6 12 12-6 4V2l6 4L6 18"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-demo"><circle cx="12" cy="12" r="9.25"/><path d="m10 8.5 5.3 3.5-5.3 3.5z" fill="currentColor" stroke-width="1.2"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-stop"><rect x="5" y="5" width="14" height="14" rx="2"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-record"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="3" fill="currentColor"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-csv"><path d="M5 2h9l5 5v15H5zM14 2v5h5m-10 4h6m-6 4h6m-6 4h4"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-gauge"><path d="M3.5 18a10 10 0 1 1 17 0H3.5ZM12 6v2M5 11l1.5 1M19 11l-1.5 1M12 15l4-6"/><circle cx="12" cy="15" r="1.4"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-sig"><path d="M4 20v-3m5 3v-8m5 8V8m5 12V4" stroke-width="2.7"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-temp"><path d="M9 14V5a3 3 0 0 1 6 0v9a5 5 0 1 1-6 0ZM12 9v9M19 5h2m-2 4h2"/><circle cx="12" cy="18" r="1"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-battery"><rect x="2" y="6" width="18" height="12" rx="2.5"/><path d="M23 10v4M11 8.8l-2 3.4h4l-2 3"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-panel"><rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-terminal"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m6 9 3 3-3 3m7 0h4"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-help"><circle cx="12" cy="12" r="9.3"/><path d="M9.5 9a2.6 2.6 0 1 1 4.2 2c-1.5 1-1.7 1.2-1.7 2.4m0 3.4v.1"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-center"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m10 7h-3m-7 10v-3M2 12h3"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-axes"><path d="m12 3 10 5-10 5L2 8l10-5zm-10 9 10 5 10-5M2 16l10 5 10-5"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-pulse"><path d="M2 12h5l3.5-9 4 18 3-9H22"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-lock"><rect x="5" y="10" width="14" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-pause"><path d="M8 5v14m8-14v14" stroke-width="3"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-time"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-chip"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6" rx=".5"/><path d="M9 2v3m6-3v3m7 4h-3m3 6h-3M9 19v3m6-3v3M2 9h3m-3 6h3"/></symbol>
+</defs></svg>
+<header>
+  <div class="wrap bar">
+    <div class="identity"><div class="logo"><svg class="icon" aria-hidden="true"><use href="#i-drone"></use></svg></div><div><h1>בקר הטיסה</h1><div class="tag mono">STEVAL-FCU001V1</div></div></div>
+    <div class="actions"><div id="linkState" role="status" class="badge"><i></i><span>מנותק</span></div>
+    <button id="demo" class="secondary"><svg class="icon" aria-hidden="true"><use href="#i-demo"></use></svg><span>מצב הדגמה</span></button>
+    <button id="connect" class="primary"><svg class="icon" aria-hidden="true"><use href="#i-bluetooth"></use></svg><span>חיבור Bluetooth</span></button></div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="topline">
+    <nav aria-label="תצוגות">
+      <button data-tab="overview" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-panel"></use></svg>סקירה</button>
+      <button data-tab="flight"><svg class="icon" aria-hidden="true"><use href="#i-radio"/></svg>הטסה</button>
+      <button data-tab="calibration"><svg class="icon" aria-hidden="true"><use href="#i-center"/></svg>כיול אופק</button>
+      <button data-tab="pid"><svg class="icon" aria-hidden="true"><use href="#i-pulse"/></svg>PID</button>
+      <button data-tab="motors"><svg class="icon" aria-hidden="true"><use href="#i-drone"/></svg>מנועים</button>
+      <button data-tab="diagnostics"><svg class="icon" aria-hidden="true"><use href="#i-terminal"></use></svg>אבחון</button>
+      <button data-tab="wiki"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>Wiki</button>
+      <button data-tab="guide"><svg class="icon" aria-hidden="true"><use href="#i-help"></use></svg>עזרה</button>
+    </nav>
+    <div class="capture">
+      <span id="sampleCount" class="minor" aria-live="off"></span>
+      <button id="record" class="compact" disabled><svg class="icon" aria-hidden="true"><use href="#i-record"></use></svg><span>הקלטה</span></button>
+      <button id="save" class="compact" disabled><svg class="icon" aria-hidden="true"><use href="#i-csv"></use></svg>ייצוא CSV</button>
+    </div>
+  </div>
+  <!-- STATIC:SIGNER -->
+  <div id="demoBanner" class="banner" hidden>מצב הדגמה · הנתונים מדומים ואין חיבור לבקר.</div>
+  <div id="notice" class="banner" role="status" hidden></div>
+  <section id="overview">
+    <div class="stats">
+      <article class="card stat" data-signal="volts">
+        <div class="stathead"><svg class="icon" aria-hidden="true"><use href="#i-battery"></use></svg><h2>מתח סוללה</h2></div>
+        <div class="number"><span class="mono" id="volts">—</span> <span class="unit">V</span></div>
+        <div class="minor" id="voltsDesc">הערכה מדיווח הבקר</div>
+      </article>
+      <article class="card stat" data-signal="rssi">
+        <div class="stathead"><svg class="icon" aria-hidden="true"><use href="#i-sig"></use></svg><h2>עוצמת קליטה</h2></div>
+        <div class="number"><span class="mono" id="rssi">—</span> <span class="unit">dBm</span></div>
+        <div class="minor" id="rssiDesc">נמדדת בצד הבקר</div>
+      </article>
+      <article class="card stat" data-signal="pressure">
+        <div class="stathead"><svg class="icon" aria-hidden="true"><use href="#i-gauge"></use></svg><h2>לחץ אוויר</h2></div>
+        <div class="number"><span class="mono" id="pressure">—</span> <span class="unit">hPa</span></div>
+        <div class="minor" id="pressureDesc">חיישן לחץ ברומטרי</div>
+      </article>
+      <article class="card stat" data-signal="temp">
+        <div class="stathead"><svg class="icon" aria-hidden="true"><use href="#i-temp"></use></svg><h2>טמפרטורה</h2></div>
+        <div class="number"><span class="mono" id="temp">—</span> <span class="unit">°C</span></div>
+        <div class="minor" id="tempDesc">חיישן הלחץ LPS22HB</div>
+      </article>
+    </div>
+    <div class="grid">
+      <article class="card pose">
+        <div class="cardhead"><h2><svg class="icon" aria-hidden="true"><use href="#i-axes"></use></svg>תנוחת הבקר</h2><button id="zero" disabled class="compact" title="שינוי נקודת הייחוס בתצוגה בלבד"><svg class="icon" aria-hidden="true"><use href="#i-center"></use></svg><span>איפוס תצוגה</span></button></div>
+        <div class="scene">
+          <div class="dial" aria-hidden="true"></div>
+          <span class="fore">חזית</span>
+          <div class="board-shadow"></div>
+          <img id="board" src="board.svg" alt="דגם מאויר של בקר הטיסה. ההטיה מחושבת מנתוני מד התאוצה" draggable="false">
+          <div id="poseNote">ממתין לנתוני תנועה</div>
+        </div>
+        <div class="angles">
+          <div><span>גלגול <bdi>Roll</bdi></span><strong dir="ltr" id="roll">—</strong></div>
+          <div><span>עלרוד <bdi>Pitch</bdi></span><strong dir="ltr" id="pitch">—</strong></div>
+        </div>
+      </article>
+      <article class="card sensors">
+        <div class="cardhead"><h2><svg class="icon" aria-hidden="true"><use href="#i-pulse"></use></svg>נתוני חיישנים</h2>
+          <div class="chartTools"><label>טווח זמן<select id="span" aria-label="טווח זמן בגרף"><option value="10">10 שנ׳</option><option value="30">30 שנ׳</option><option value="60">60 שנ׳</option></select></label>
+            <button id="freeze" class="square" title="הקפאת הגרף בלבד" aria-label="הקפאת הגרף" disabled><svg class="icon" aria-hidden="true"><use href="#i-pause"></use></svg></button></div>
+        </div>
+        <div class="segments" role="group" aria-label="בחירת חיישן"><button data-sensor="acc" aria-pressed="true">מד תאוצה</button><button data-sensor="gyro" aria-pressed="false">ג׳יירוסקופ</button><button data-sensor="mag" aria-pressed="false">מגנטומטר</button></div>
+        <div class="legend" dir="ltr" role="group" aria-label="צירים מוצגים">
+          <button data-axis="0" aria-pressed="true" aria-label="ציר X"><i></i><b>X</b><span id="a0">—</span><small>g</small></button>
+          <button data-axis="1" aria-pressed="true" aria-label="ציר Y"><i></i><b>Y</b><span id="a1">—</span><small>g</small></button>
+          <button data-axis="2" aria-pressed="true" aria-label="ציר Z"><i></i><b>Z</b><span id="a2">—</span><small>g</small></button>
+        </div>
+        <div class="chart">
+          <canvas id="graph" aria-label="גרף היסטוריית החיישנים"></canvas>
+          <div id="empty"><div><svg class="icon" aria-hidden="true"><use href="#i-pulse"></use></svg><strong id="emptyHead">אין נתונים עדיין</strong><span id="emptyText">חבר את הבקר או הפעל מצב הדגמה</span></div></div>
+        </div>
+        <div class="chartfoot"><span id="graphName">תאוצה בשלושה צירים</span><span class="mono" id="chipName">LSM6DSL</span></div>
+      </article>
+    </div>
+    <section class="card strip" aria-label="מצב המערכת">
+      <div><svg class="icon" aria-hidden="true"><use href="#i-chip"></use></svg><span>התקן</span><strong id="name" dir="auto">—</strong></div>
+      <div><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg><span>דריכת מנועים</span><strong id="armed">—</strong></div>
+      <div><svg class="icon" aria-hidden="true"><use href="#i-pulse"></use></svg><span>קצב תנועה</span><strong class="mono" id="rate">—</strong></div>
+      <div><svg class="icon" aria-hidden="true"><use href="#i-time"></use></svg><span>זמן חיבור</span><strong class="mono" id="time">00:00</strong></div>
+    </section>
+  </section>
+  <section id="flight" hidden aria-label="שלט הטסה">
+    <div class="card rcShell">
+      <div class="rcHead">
+        <h2><svg class="icon" aria-hidden="true"><use href="#i-radio"/></svg>שלט הטסה <bdi>MODE 2</bdi></h2>
+        <div class="rcStats"><span id="rcLink">ממתין לחיבור</span><span>קצב שידור <bdi id="rcRate">— Hz</bdi></span></div>
+      </div>
+      <div class="rcDeck">
+        <div class="rcStick" id="rcLeft">
+          <h3>מצערת וסבסוב</h3>
+          <div class="rcFace" id="rcLift" aria-label="מצערת מלמטה למעלה וסבסוב לצדדים">
+            <i></i><span class="rcDot"></span>
+          </div>
+          <div class="rcReadings"><span>מצערת <bdi id="rcT">0%</bdi></span><span>סבסוב <bdi id="rcY">0</bdi></span></div>
+        </div>
+        <div class="rcCenter">
+          <div class="rcSwitch" role="group" aria-label="מצב יציאות">
+            <button id="rcPractice" aria-pressed="true">תרגול</button>
+            <button id="rcReal" aria-pressed="false" disabled>הפעלת מנועים</button>
+          </div>
+          <div class="rcPower">
+            <div class="rcSwitch" role="group" aria-label="תגובת המצערת וההטיה">
+              <button id="rcNormal" type="button" aria-pressed="true" disabled>רגיל</button>
+              <button id="rcSport" type="button" aria-pressed="false" disabled>ספורט</button>
+            </div>
+            <div id="rcPowerInfo" class="minor">בסיס PWM עד 80% · הטיה עד 15°</div>
+          </div>
+          <div class="rcInfo" role="status"><strong id="rcState">יציאות נעולות</strong><div id="rcMessage">להתחלה, התחבר לבקר או בחר במצב הדגמה.</div></div>
+
+          <button id="rcArm" disabled><span id="rcHold"></span><b id="rcArmText">החזק לתרגול · שנייה</b></button>
+          <button id="rcStop" disabled><svg class="icon" aria-hidden="true"><use href="#i-stop"/></svg>עצירה <kbd>Esc</kbd></button>
+        </div>
+        <div class="rcStick" id="rcRight">
+          <h3>תנועה והטיה</h3>
+          <div class="rcFace" id="rcTilt" aria-label="קדימה ואחורה, הטיה ימינה ושמאלה">
+            <i></i><span class="rcDot"></span>
+          </div>
+          <div class="rcReadings"><span>גלגול <bdi id="rcR">0</bdi></span><span>עלרוד <bdi id="rcP">0</bdi></span></div>
+        </div>
+      </div>
+      <div id="rcTrip" class="rcWarning" role="status" hidden>
+        <strong id="tripReason"></strong>
+        <div id="tripAngles"></div>
+        <div id="tripDemand"></div>
+      </div>
+      <div id="rcMix" hidden>
+        <div class="rcMixHead">
+          <h3>פקודות מנוע מחושבות · תרגול</h3>
+          <span id="mixInput">ממתין לנתונים מהבקר…</span>
+        </div>
+        <div class="rcTiltFeedback">
+          <div><span>גלגול בסטיק</span><b id="mixRoll">—</b><span id="mixMeasuredRoll" hidden></span><span id="mixSides">—</span></div>
+          <div><span>עלרוד בסטיק</span><b id="mixPitch">—</b><span id="mixMeasuredPitch" hidden></span><span id="mixEnds">—</span></div>
+        </div>
+        <div class="rcMeters" dir="ltr">
+            <div><label for="mixM3">M3 ↻</label><progress id="mixM3" value="0" max="100"></progress><bdi id="mixD3">—</bdi></div>
+            <div><label for="mixM2">M2 ↺</label><progress id="mixM2" value="0" max="100"></progress><bdi id="mixD2">—</bdi></div>
+            <div><label for="mixM4">M4 ↺</label><progress id="mixM4" value="0" max="100"></progress><bdi id="mixD4">—</bdi></div>
+            <div><label for="mixM1">M1 ↻</label><progress id="mixM1" value="0" max="100"></progress><bdi id="mixD1">—</bdi></div>
+        </div>
+        <p class="minor">מבנייה 7 הזוויות נמדדות ביחס לאופק שנקבע בתחילת התרגול. כשהסטיק הימני במרכז ומצערת התרגול באמצע, הורדת האף אמורה להגדיל את הפקודה ל־M2 ול־M3 ביחס לאחוריים. היציאות כבויות וההפרש מחושב לפי PWM.</p>
+      </div>
+      <div class="rcHelp">
+        <div><h3>שליטה במגע</h3><p>התחל בתחתית הסטיק השמאלי. גרור למעלה למצערת ולצדדים לסבסוב. השאר את האצבע על הסטיק והזז את הימני באצבע שנייה להטיה.</p></div>
+        <div><h3>מקלדת ועכבר</h3><p>החזק <kbd>רווח</kbd> והשתמש ב־<kbd>W</kbd> ו־<kbd>S</kbd> למצערת וב־<kbd>A</kbd> ו־<kbd>D</kbd> לסבסוב. להטיה השתמש בחצים או גרור את הסטיק הימני. החצים עובדים גם כשהעכבר מחזיק מצערת.</p></div>
+        <div><h3>רגיל וספורט</h3><p>בחר לפני הדריכה. בספורט המצערת עולה מהר יותר וחצי סטיק נותן 51% PWM בסיסי לעומת 40% ברגיל. הייצוב נשאר בבקר. רק בתרגול נשלחות פקודות המנוע המחושבות.</p></div>
+      </div>
+    </div>
+    <div class="rcWarning"><strong>כיול אופק אוטומטי בדריכה · מבנייה 7</strong><br>הנח את הרחפן ישר וללא תנועה במשך שניית הלחיצה. הבקר יזכור את הזווית הזו עד לביטול הדריכה. שחרור המצערת מאפס את הכוח ושומר על האופק עד 30 שניות. עצירה, מעבר לחלון אחר או אובדן פקודות ל־250 אלפיות השנייה מבטלים דריכה. אין נחיתה אוטומטית.</div>
+  </section>
+  <section id="motors" hidden>
+    <div class="benchLine"><div><h2>בדיקת מנוע בודד</h2><p class="minor">מנועי DC מוברשים עם שני חוטים לסוללת 1S בלבד</p></div><span class="benchStatus">ממתין לבקר</span></div>
+    <div class="grid benchGrid">
+      <article class="card box">
+        <h2><svg class="icon"><use href="#i-chip"/></svg>בחירת מחבר</h2>
+        <div class="plugMap" dir="ltr" role="group" aria-label="מחברי מנועים לפי סדר על הלוח">
+          <button data-motor="4" aria-pressed="false">M4<small>P5</small></button>
+          <button data-motor="2" aria-pressed="false">M2<small>P4</small></button>
+          <button data-motor="3" aria-pressed="false">M3<small>P2</small></button>
+          <button data-motor="1" aria-pressed="true">M1<small>P1</small></button>
+          <span>BT1<small>סוללה</small></span>
+        </div>
+        <div class="pcbMap" dir="ltr"><img src="board.svg" alt="מחברי המנועים בשורה העליונה, USB מימין"><i id="plugFocus" data-m="1"></i></div>
+        <p class="minor">במבט מלמעלה, כשה־USB מימין, הפלוס בכל מחבר מנוע הוא הפין הימני. המחבר <bdi>BT1</bdi> מיועד לסוללה בלבד.</p>
+          <button data-go="wiki">מפת חיבורים וכיווני סיבוב · Wiki</button>
+      </article>
+      <article class="card box driveBox">
+        <div class="benchLine"><h2 id="chosen" dir="ltr">M1 · P1 · PB6</h2><bdi class="mono" id="driveV">— V</bdi></div>
+        <div class="caution">קבע את המנוע והרחיק ידיים מחלקים מסתובבים. ודא שהסוללה והדרייבר מתאימים לזרם המנוע. אם המנוע לא מסתובב, שחרר מיד.</div>
+        <div class="benchLine"><label for="power">עוצמת בדיקה · PWM</label><output for="power" class="mono" id="percent">10%</output></div>
+        <input type="range" dir="ltr" id="power" min="5" max="35" step="1" value="10">
+        <div class="benchLine minor" dir="ltr"><span>5%</span><span>20%</span><span>35%</span></div>
+        <p class="minor">זהו אחוז זמן ההפעלה. אין מד סל״ד. בחר עוצמה לפני הלחיצה.</p>
+        <div class="proofRow"><button id="proof" disabled>בדיקת קישור ב־0%</button><span id="proofState" class="minor">נדרש אימות</span></div>
+        <label class="safe"><input type="checkbox" id="safe" disabled autocomplete="off">קיבעתי את המנוע ובדקתי התאמה חשמלית</label>
+        <div class="driveActions"><button class="primary" id="hold" disabled>החזק לבדיקת M1</button><button id="halt" disabled>עצירה · Esc</button></div>
+        <progress id="holdTime" value="0" max="2000"></progress>
+        <div id="driveMsg" role="status" class="minor">שחרור עוצר את הבדיקה. לחיצה מוגבלת לשתי שניות.</div>
+      </article>
+    </div>
+    <article class="card box">
+      <div class="benchLine"><h2>תיעוד כיוון הסיבוב</h2><button id="clearDirection" class="compact">ניקוי התיעוד</button></div>
+      <p class="minor">הסתכל על ציר המנוע מלמעלה וסמן את הכיוון שראית. הדרייבר פועל בכיוון אחד. שינוי חיווט אפשרי רק אחרי ניתוק מלא של ההזנה.</p>
+      <div id="directions"></div>
+    </article>
+  </section>
+  <section id="calibration" hidden>
+    <div class="benchLine"><div><h2>כיול אופק וג׳יירוסקופ</h2><p class="minor">כיול במנוחה על משטח ישר · 60 דגימות</p></div><span class="benchStatus">ממתין לבקר</span></div>
+    <div class="grid benchGrid">
+      <article class="card box">
+        <h2><svg class="icon"><use href="#i-center"/></svg>פלס דיגיטלי</h2>
+        <div class="levelFace"><span class="mono">+10°</span><i id="bubble" hidden></i></div>
+        <div class="triplet" dir="ltr"><div>Roll<b id="calRoll">—</b></div><div>Pitch<b id="calPitch">—</b></div><div>│a│<b id="calNorm">—</b></div></div>
+      </article>
+      <article class="card box">
+        <h2>קביעת נקודת אפס</h2>
+        <p>הנח את השלדה כך שכל ארבעת המנועים באותו גובה. השאר אותה ללא תנועה במשך כשלוש שניות.</p>
+        <div class="commands"><button id="startCal" class="primary" disabled>התחל כיול</button><button id="cancelCal" disabled>ביטול</button></div>
+        <progress id="calProgress" max="60" value="0"></progress>
+        <div id="calMsg" class="minor" role="status">הכיול ייעצר אם תזוהה תנועה.</div>
+        <dl><div><dt>תיקון תאוצה · mg</dt><dd id="accTrim" dir="ltr">—</dd></div><div><dt>תיקון ג׳יירו · °/s</dt><dd id="gyroTrim" dir="ltr">—</dd></div></dl>
+        <div class="commands"><button id="loadCal" disabled>החל כיול שמור</button><button id="resetCal" disabled>חזור לכיול הבסיסי</button></div>
+        <p class="minor">מבנייה 6 יש לשלדה שנמדדה כיול התקנה קבוע. תיקון ידני מהמסך הזה חל עד הניתוק ונשמר גם בדפדפן. מבנייה 7 השלט קובע אופק זמני בכל דריכה. הפלס כאן ממשיך להציג את הזווית ביחס לכיול ההתקנה ולתיקון הידני.</p>
+      </article>
+    </div>
+  </section>
+  <section id="pid" hidden>
+    <div class="benchLine"><div><h2>כיוון PID לקצב הסיבוב</h2><p class="minor">היעד בכל ציר הוא אפס מעלות לשנייה. הפלט משמש לבדיקה בלבד ואינו מפעיל מנועים.</p></div><span class="benchStatus">ממתין לבקר</span></div>
+    <div class="grid benchGrid pidGrid">
+      <article class="card box">
+        <h2>מקדמים לפי ציר</h2>
+        <div class="gainTable" dir="ltr" id="gainTable"><span>Axis</span><span>Kp</span><span>Ki</span><span>Kd</span></div>
+        <div class="commands"><button id="applyPid" class="primary" disabled>החל והצג תגובה</button><button id="offPid" disabled>עצירת החישוב</button></div>
+        <div id="pidMsg" role="status" class="minor">ערכי פתיחה לניסוי. הם אינם פרופיל טיסה מכויל.</div>
+        <div class="commands"><button id="savePid">שמירת פרופיל</button><button id="readPid">טעינה</button><button id="defaultPid">ערכי פתיחה</button></div>
+        <p class="minor">השמירה מקומית בדפדפן. החלה שולחת את הערכים לזיכרון העבודה בבקר עד לניתוק. שינוי ערך בטבלה דורש החלה נוספת.</p>
+      </article>
+      <article class="card box">
+        <div class="benchLine"><h2><svg class="icon"><use href="#i-pulse"/></svg>תגובת הבקר</h2><span class="minor">10 שניות אחרונות</span></div>
+        <div class="triplet" dir="ltr"><div>Roll<b id="out0">—</b></div><div>Pitch<b id="out1">—</b></div><div>Yaw<b id="out2">—</b></div></div>
+        <div class="pidChart"><canvas id="pidGraph" aria-label="תגובת PID בשלושת הצירים"></canvas><span id="pidEmpty">החל את המקדמים לצפייה בפלט</span></div>
+        <p class="minor">סובב את הבקר ביד כשהמנועים מנותקים. הגרף מציג תיקון מחושב בין ‎−100‎ ל־‎100‎. קנה המידה משתנה לפי העוצמה.</p>
+      </article>
+    </div>
+    <article class="card box"><h2>איך לקרוא את התגובה</h2><p><bdi>Kp</bdi> מגיב לשגיאה הנוכחית. <bdi>Ki</bdi> מצטבר כשהשגיאה נמשכת. <bdi>Kd</bdi> מגיב לשינוי מהיר ועלול להגביר רעש. כייל את הג׳יירוסקופ תחילה ושנה מקדם אחד בכל פעם. התגובה מבוססת על דגימות בקצב כ־20 הרץ, בלי משוב ממנועים.</p></article>
+  </section>
+  <section id="diagnostics" hidden>
+    <article class="card box" id="otaBox">
+      <div class="otaRow">
+        <h2><svg class="icon" aria-hidden="true"><use href="#i-bluetooth"/></svg>עדכון קושחה אלחוטי <bdi>OTA</bdi></h2>
+        <span class="minor" id="otaLink">נדרש חיבור לבקר</span>
+      </div>
+      <div class="otaRow otaVersions">
+        <div>גרסה בבקר<strong id="otaCurrent">—</strong></div>
+        <div>גרסה במחשב<strong id="otaNext">—</strong></div>
+        <button id="otaInspect" disabled>בדיקת עדכון</button>
+      </div>
+      <div id="otaProgress" hidden><progress id="otaBar" max="100" value="0"></progress><bdi id="otaValue">0%</bdi></div>
+      <p id="otaMsg" role="status">התחבר ל־DRNTEST 3.1 ובדוק אם יש גרסה חדשה במחשב.</p>
+      <div class="otaRow" id="otaOptions" hidden>
+        <label><input id="otaCheck" type="checkbox"> המנועים כבויים והמתח יציב.</label>
+        <button id="otaStart" class="primary" disabled>העברת העדכון</button>
+      </div>
+      <button id="otaAbort" hidden>ביטול ההעברה</button>
+      <p class="minor">במהלך העדכון השאר את החלון פתוח ואת הלוח מחובר למתח. בסיום ההעברה התחבר שוב ואשר את הגרסה בתוך שתי דקות. ללא אישור הבקר יחזור לגרסה הקודמת.</p>
+    </article>
+    <div class="grid lower">
+      <article class="card box">
+        <h2><svg class="icon" aria-hidden="true"><use href="#i-bluetooth"></use></svg>חיבור לבקר</h2>
+        <p id="support"></p>
+        <dl id="streams">
+          <div><dt>התקן שנבחר</dt><dd id="device" dir="auto">—</dd></div>
+          <div><dt>תנועה ושדה מגנטי</dt><dd id="stream-motion">—</dd></div>
+          <div><dt>סוללה וסביבה</dt><dd id="stream-environment">—</dd></div>
+          <div><dt>מצב דריכה</dt><dd id="stream-arming">—</dd></div>
+          <div><dt>ערוץ אבחון</dt><dd id="stream-console">—</dd></div>
+        </dl>
+        <button id="other" class="secondary"><svg class="icon" aria-hidden="true"><use href="#i-bluetooth"></use></svg>בחירה מכל מכשירי BLE</button>
+        <p class="minor">גרסת הבדיקה מזוהה בשם <bdi>DRNTEST</bdi>. אם היא לא מופיעה, עיין בלשונית עזרה. ברשימה המורחבת בחר רק בהתקן שזיהית כבקר שלך.</p>
+      </article>
+      <article class="card box">
+        <h2><svg class="icon" aria-hidden="true"><use href="#i-terminal"></use></svg>מידע מהבקר</h2>
+        <p>בקשות מידע בלבד, דרך ערוץ האבחון של ST. השלט זמין בלשונית הטסה.</p>
+        <div class="commands"><button data-query="versionFw" disabled>גרסת קושחה</button><button data-query="versionBle" disabled>גרסת Bluetooth</button><button data-query="info" disabled>פרטי מערכת</button></div>
+        <pre id="response" dir="ltr" aria-live="polite"></pre>
+        <p id="consoleHint" class="minor"></p>
+      </article>
+    </div>
+    <article class="card box events"><div class="cardhead"><h2><svg class="icon" aria-hidden="true"><use href="#i-pulse"></use></svg>יומן החיבור</h2><button id="clear" class="compact">ניקוי היומן</button></div><ul id="log"></ul></article>
+  </section>
+  <section id="wiki" hidden aria-label="Wiki · חיבור מנועים וכיווני סיבוב">
+    <div class="wikiGrid">
+      <article class="card wikiFigure">
+        <h2><svg class="icon" aria-hidden="true"><use href="#i-drone"/></svg>חיבור מנועים וכיווני סיבוב</h2>
+        <p class="minor">חזית הרחפן לכיוון שורת המחברים, שקע ה־USB מימין.</p>
+        <div id="fcu-motor-wiring" dir="rtl">
+          <div class="details text-small text-muted">מבט מלמעלה · בחר מנוע להדגשת המחבר</div>
+          <div class="layout">
+            <svg role="img" aria-label="שורת המנועים בראש הלוח, USB בצד ימין. משמאל לימין M4, M2, M3, M1 ואז מחבר הסוללה. בכל זוג מנוע הפלוס מימין."></svg>
+            <div class="mount"><button class="btn" dir="ltr" type="button" data-m="3" aria-label="M3, קדמי שמאלי, P2, עם כיוון השעון">M3 · P2</button></div>
+            <div class="mount"><button class="btn" dir="ltr" type="button" data-m="2" aria-label="M2, קדמי ימני, P4, נגד כיוון השעון">M2 · P4</button></div>
+            <div class="mount"><button class="btn" dir="ltr" type="button" data-m="4" aria-label="M4, אחורי שמאלי, P5, נגד כיוון השעון">M4 · P5</button></div>
+            <div class="mount"><button class="btn" dir="ltr" type="button" data-m="1" aria-label="M1, אחורי ימני, P1, עם כיוון השעון">M1 · P1</button></div>
+          </div>
+          <div class="details" aria-live="polite"><strong class="picked" dir="ltr"></strong><span class="corner"></span><span class="sense"></span></div>
+        </div>
+        <div class="wikiSource"><span>בחירה בשרטוט לא מפעילה מנוע.</span>
+          <a href="https://www.st.com/resource/en/user_manual/um2512-how-to-build-your-own-minidrone-with-the-stevaldrone01-reference-kit-stmicroelectronics.pdf#page=10" target="_blank" rel="noopener noreferrer" dir="ltr">ST · UM2512 ↗</a>
+        </div>
+      </article>
+      <aside class="card box wikiNotes">
+        <button class="secondary" data-go="guide">מדריך למפתחים · BLE ופקודות שליטה</button>
+        <section>
+          <h3>חיווט וקוטביות</h3>
+          <p>בכל מחבר מנוע הפלוס מימין והמינוס משמאל. במחבר הסוללה <bdi>BT1</bdi> הפלוס משמאל. נתק את כל מקורות המתח לפני שינוי חיווט.</p>
+        </section>
+        <section>
+          <h3>איך לבדוק את הכיוון</h3>
+          <p>הבט מלמעלה על ציר המנוע. <bdi>M1</bdi> ו־<bdi>M3</bdi> מסתובבים עם כיוון השעון <bdi>(CW)</bdi>. <bdi>M2</bdi> ו־<bdi>M4</bdi> מסתובבים נגד כיוון השעון <bdi>(CCW)</bdi>.</p>
+          <p>אם מנוע מוברש עם שני חוטים מסתובב הפוך, נתק מתח והחלף בין שני החוטים של אותו מנוע בלבד.</p>
+          <button data-go="motors">מעבר לבדיקת <bdi id="wikiTestMotor">M1</bdi></button>
+        </section>
+        <section>
+          <h3>מה לחפש בתרגול</h3>
+          <p>מבנייה 7 כל תחילת תרגול או דריכה קובעת אופק חדש. הנח את השלדה ישר וללא תנועה במהלך הלחיצה. כדי לקבוע אופק מחדש, לחץ על עצירה והתחל שוב.</p>
+          <p>עם מצערת פתוחה וסטיק ימני במרכז, בדוק אילו מנועים מקבלים יותר כוח בחישוב הבקר.</p>
+          <ul>
+            <li>בסבסוב ימינה, <bdi>M2 + M4</bdi>. שמאלה, <bdi>M1 + M3</bdi>.</li>
+            <li>כשצד ימין יורד, <bdi>M1 + M2</bdi>.</li>
+            <li>כשהאף יורד, <bdi>M2 + M3</bdi>.</li>
+          </ul>
+          <p>הבקר מתקן הטיה. הזזה הצידה כשהשלדה אופקית לא גורמת לו לחזור למיקום הקודם.</p>
+          <button data-go="flight">מעבר לשלט</button>
+        </section>
+      </aside>
+    </div>
+  </section>
+  <section id="guide" hidden>
+    <article class="card box guide bleDocs" id="bleDocs" aria-labelledby="bleTitle">
+      <div class="bleHead">
+        <div><div class="minor mono" dir="ltr">DRNTEST 3.1 / GATT</div>
+          <h2 id="bleTitle">Wiki למפתחים · פרוטוקול BLE</h2></div>
+        <a href="https://github.com/NetanelUnger/STEVAL_FCU001v1/blob/main/FCU-Panel/BLE.md" target="_blank" rel="noopener noreferrer">המדריך ב־GitHub ↗</a>
+      </div>
+      <div class="bleTools">
+        <input id="bleSearch" type="search" placeholder="חיפוש פקודה, UUID או נושא" aria-label="חיפוש במדריך BLE">
+        <button type="button" class="compact" id="bleToggle">פתיחת כל הנושאים</button>
+      </div>
+      <p id="bleEmpty" class="minor" role="status" hidden>אין תוצאות. נסה לחפש מילה אחת או קוד פקודה.</p>
+      <!-- BLE:BEGIN -->
+<details><summary>01 · חיבור ראשון וכתובות GATT</summary>
+<p>הקושחה בפרויקט מפרסמת את השם <code>DRNTEST</code>. אפשר לסנן לפי תחילית <code>DRN</code> כי ה־UUID של השירות עשוי להיעדר מהפרסום. ב־Web Bluetooth פותחים את בורר ההתקנים בלחיצת משתמש ומבקשים גישה לשני השירותים דרך <code>optionalServices</code>. נדרש דפדפן שתומך ב־Web Bluetooth ב־HTTPS או על כתובת הלולאה המקומית.</p>
+<div class="packetTable" tabindex="0"><table>
+<thead>
+<tr>
+<th>שירות או מאפיין</th>
+<th>UUID</th>
+<th>פעולות ב־DRNTEST</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Sensors</td>
+<td><code>00000000-0001-11e1-9ab4-0002a5d5c51b</code></td>
+<td>שירות ראשי</td>
+</tr>
+<tr>
+<td>Motion</td>
+<td><code>00e00000-0001-11e1-ac36-0002a5d5c51b</code></td>
+<td>Notify</td>
+</tr>
+<tr>
+<td>Environment</td>
+<td><code>001d0000-0001-11e1-ac36-0002a5d5c51b</code></td>
+<td>Read, Notify</td>
+</tr>
+<tr>
+<td>Arming</td>
+<td><code>20000000-0001-11e1-ac36-0002a5d5c51b</code></td>
+<td>Read, Notify</td>
+</tr>
+<tr>
+<td>Console</td>
+<td><code>00000000-000e-11e1-9ab4-0002a5d5c51b</code></td>
+<td>שירות ראשי</td>
+</tr>
+<tr>
+<td>Terminal</td>
+<td><code>00000001-000e-11e1-ac36-0002a5d5c51b</code></td>
+<td>Write with response, Notify</td>
+</tr>
+</tbody></table></div>
+<ol>
+<li>הירשם ברצף לשלושת המאפיינים בשירות החיישנים ול־Terminal בשירות Console. בגרסת הייחוס של ST ייתכנו שני שירותי Console. הפאנל בודק קודם את האחרון.</li>
+<li>כל הפקודות והתשובות עוברות ב־<strong>Terminal</strong>. התקן מאזין לפני הכתיבה. שלח עד 20 בתים בהודעה אחת, מחרוזות ASCII ללא שורה חדשה או אפס מסיים, או בתים בינאריים ישירות. מספרים מרובי בתים הם little-endian. ההיסטים מתחילים באפס.</li>
+<li>שלח <code>versionFw</code> והמתן גם לאישור הכתיבה וגם לתשובה דרך Notify. תשובה עשויה להקדים את סיום הכתיבה. הרץ כתיבה אחת בכל רגע. אל תשתמש באישור GATT כהוכחה שהבקר קיבל את הפקודה ברמת היישום.</li>
+<li>בניתוק עצור טיימרים, בטל בקשות, מחק את אתגר החתימה והמונה. בחיבור חדש גלה שוב את השירותים ואת הגרסה. לעולם אל תחדש דריכה אוטומטית.</li>
+</ol>
+</details>
+<details><summary>02 · זיהוי יכולות ודוגמת קריאה</summary>
+<div class="packetTable" tabindex="0"><table>
+<thead>
+<tr>
+<th>תשובה ל־versionFw</th>
+<th>יכולות</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>DRNTEST 1.1 / V1</code></td>
+<td>קריאת חיישנים ואבחון</td>
+</tr>
+<tr>
+<td><code>DRNTEST 2.0 / V1</code></td>
+<td>גם כיול ידני, ניסוי PID ומנוע יחיד</td>
+</tr>
+<tr>
+<td><code>DRNTEST 3.0 / V1</code></td>
+<td>גם שלט רגיל</td>
+</tr>
+<tr>
+<td><code>DRNTEST 3.1 / V1</code></td>
+<td>גם עדכון אלחוטי. בקש <code>ota?</code> לקבלת מספר הבנייה</td>
+</tr>
+<tr>
+<td><code>DRNTEST 3.1 / T1</code></td>
+<td>גרסת ניסיון. מנועים נעולים עד לאישור</td>
+</tr>
+</tbody></table></div>
+<p><code>versionBle</code> מחזיר גרסת רדיו. <code>info</code> מחזיר למשל <code>IMU+ MAG+ P+ T+ ADC+</code>. הסימן מציין הצלחת אתחול, ותקינות הדגימה נבדקת בנפרד. בגרסה לא מזוהה הישאר בקריאה בלבד. שם ההתקן לבדו אינו זיהוי מהימן.</p>
+<p>דוגמה למפתח שמטעין את <code>dist/protocol.js</code> בדף משלו ומפעיל את הפונקציה מלחיצה. הדוגמה קוראת חיישנים וגרסה בלבד. שמור את הערך המוחזר וקרא ל־<code>radio.close()</code> בסיום.</p>
+<pre><code class="language-js">async function observe() {
+  const radio = new FCU.Radio(navigator.bluetooth, {
+    progress() {}, ready() {},
+    missing: (kind, error) =&gt; console.warn(kind, error),
+    lost: () =&gt; console.log(&quot;Disconnected&quot;),
+    text: reply =&gt; console.log(reply),
+    packet: (kind, view) =&gt; console.log(kind, FCU.decode(kind, view))
+  })
+  try {
+    await radio.connect()
+    await radio.query(&quot;versionFw&quot;)
+    return radio
+  } catch (error) {
+    radio.close()
+    throw error
+  }
+}
+</code></pre>
+</details>
+<details><summary>03 · פענוח חיישנים ומצב מנוע</summary>
+<p>בשלושת המאפיינים שני הבתים הראשונים הם <code>u16</code> של <code>HAL_GetTick() &gt;&gt; 3</code>. כל יחידה היא 8 מילישניות. חשב הפרשים באמצעות <code>((tick - prev) &amp; 0xffff) * 8</code>. אמת אורך מדויק לפני הפענוח.</p>
+<div class="packetTable" tabindex="0"><table>
+<thead>
+<tr>
+<th>הודעה ואורך</th>
+<th>היסט וסוג</th>
+<th>יחידות ומשמעות</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Motion · 20 B</td>
+<td><code>2,4,6 · i16</code></td>
+<td>תאוצה XYZ במילי־g. חלק ב־1000 לקבלת g</td>
+</tr>
+<tr>
+<td>Motion</td>
+<td><code>8,10,12 · i16</code></td>
+<td>ג׳יירו XYZ בעשיריות מעלה לשנייה</td>
+</tr>
+<tr>
+<td>Motion</td>
+<td><code>14,16,18 · i16</code></td>
+<td>שדה מגנטי XYZ במיליגאוס</td>
+</tr>
+<tr>
+<td>Environment · 12 B</td>
+<td><code>2 · i32</code></td>
+<td>לחץ חלקי 100 ב־hPa. אפס מציין נתון חסר</td>
+</tr>
+<tr>
+<td>Environment</td>
+<td><code>6 · u16</code></td>
+<td>מתח משוער בוולט לפי <code>ratio * 4.2 / 1000</code>. 0 חסר ומעל 1000 מחוץ לטווח התצוגה. אין כאן אחוזי טעינה</td>
+</tr>
+<tr>
+<td>Environment</td>
+<td><code>8,10 · i16</code></td>
+<td>טמפרטורה בעשיריות °C ו־RSSI בעשיריות dBm. RSSI אפס חסר</td>
+</tr>
+<tr>
+<td>Arming · 3 B</td>
+<td><code>2 · u8</code></td>
+<td>0 או 1 לפעילות מנוע בודד בבדיקת שולחן. השלט עוצר את הזרם הזה</td>
+</tr>
+</tbody></table></div>
+<p>בדרך כלל Motion כל 50 מילישניות וסביבה ומצב בכל 500 מילישניות. במבט מלמעלה שורת המנועים קדימה, USB מימין. X ימינה, Y קדימה ו־Z למעלה. במנוחה <code>roll = atan2(-x, hypot(y,z))</code> ו־<code>pitch = atan2(y,z)</code> ברדיאנים. הטיה חיובית של זווית העלרוד מציינת אף למעלה. תצוגת הפאנל יכולה לכלול איפוס נוסף.</p>
+</details>
+<details><summary>04 · תרגול, דריכה ועצירה של השלט</summary>
+<ol>
+<li>עצור בדיקת מנוע והקלטה. שלח <code>rc:on</code> והמתן ל־<code>R:QUIET</code>. הבקר עוצר טלמטריה שוטפת וממשיך למדוד ולייצב מקומית. השאר את המנוי ל־Terminal פתוח.</li>
+<li>הנח את השלדה ישר וללא תנועה לשנייה. שלח <code>rc:key</code> וקבל <code>R:K</code> ואחריו 16 ספרות hex קטנות. פענח אותן ל־8 בתים לפי הסדר, בלי הקידומת. האתגר שייך לדריכה אחת.</li>
+<li>תוך פחות מ־1200 מילישניות שלח מסגרת חתומה עם מונה 0 וארבעה ערוצי אפס. התחל בתרגול עם דגל 0. המתן ל־<code>R:TEST</code> או <code>R:SPORTTEST</code>. רק בבחירה מפורשת של הפעלה פיזית דגל 1 מחזיר <code>R:ARMED</code> או <code>R:SPORTARM</code>.</li>
+<li>שלח את הקלט האחרון בכל 50 מילישניות, גם כשהוא אפס. הגדל את המונה ב־1 לכל מסגרת. אין הודעת אישור יישומית לכל מסגרת המשך. איחור של 250 מילישניות מפסיק את השלט. הפאנל מפסיק כבר ב־220 מילישניות.</li>
+<li>בשחרור המצערת תן עדיפות למסגרת חתומה עם ארבעה אפסים והמונה הבא. המשך לשדר אפס עד 30 שניות כדי לשמור את הדריכה ואת האופק. מחק פקודות ישנות מהתור.</li>
+<li>לביטול דריכה שלח <code>!</code> וקבל <code>R:SAFE</code>. לחזרה לטלמטריה שלח <code>rc:off</code> וקבל <code>R:BACK</code>. באובדן פוקוס, שגיאה או ניתוק יש לעצור את הלולאה, לנסות לעצור את הבקר ולבטל את החיבור אם אין אישור. אל תשלח פקודות אבחון באמצע מצב השלט.</li>
+</ol>
+<p>בבניות 7 ומעלה הכיול נקבע בדריכה לפי 140 דגימות יציבות בקצב יעד 200 הרץ. פיזור הזוויות מוגבל ל־1.5°, הטיית ההתחלה עד 6° בהפעלה ועד 20° בתרגול. בנייה 8 מאפשרת גם תיקון קבוע להתקנה מסוימת. סף העצירה של 48° נמדד ביחס לשלדה גם לאחר איפוס האופק. מהירות זוויתית מעל 600° לשנייה גורמת לעצירה.</p>
+</details>
+<details><summary>05 · מסגרת שליטה F3 או F5 וחתימת HMAC</summary>
+<div class="packetTable" tabindex="0"><table>
+<thead>
+<tr>
+<th>היסט</th>
+<th>סוג</th>
+<th>ערך</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0</td>
+<td><code>u8</code></td>
+<td><code>0xF3</code> רגיל, <code>0xF5</code> ספורט מבנייה 5 של 3.1</td>
+</tr>
+<tr>
+<td>1</td>
+<td><code>u8</code></td>
+<td><code>0</code> תרגול עם יציאות נעולות, <code>1</code> הפעלת מנועים</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>u16</code></td>
+<td>מונה רציף <code>0…65534</code>. יש לדרוך מחדש לפני גלישה</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>u8</code></td>
+<td>מצערת <code>0…100</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>i8</code></td>
+<td>סבסוב Yaw, חיובי לימין</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>i8</code></td>
+<td>גלגול Roll, חיובי לימין</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>i8</code></td>
+<td>פקודת Pitch, חיובי קדימה ומוריד אף</td>
+</tr>
+<tr>
+<td>8</td>
+<td>12 בתים</td>
+<td><code>HMAC-SHA256(bench.key, nonce8 + header8)[0:12]</code></td>
+</tr>
+</tbody></table></div>
+<p>שלושת הצירים החתומים בטווח <code>-100…100</code> במשלים לשתיים. הסימן <code>+</code> בנוסחת החתימה מציין שרשור בתים. המפתח מכיל 32 בתים בינאריים. החתימה כוללת את שמונת בתי הכותרת כפי שישודרו. האתגר עצמו אינו משודר במסגרת. פרופיל ודגל נשארים קבועים עד עצירה. רגיל מבקש עד 15° וספורט עד 20°. אין שמירת גובה.</p>
+<p>וקטורי בדיקה עם <strong>מפתח מדומה בלבד</strong> של 32 בתי אפס ואתגר <code>0102030405060708</code>. השורות הן דריכת תרגול, מסגרת המשך עם ערכים <code>45,10,5,8</code>, מסגרת עם סבסוב <code>-50</code> ובדיקת מפתח מנוע ללא הספק עם אתגר נפרד זהה בבדיקה.</p>
+<pre><code class="language-text">f3000000000000003d59ef120c4a9c618ca41ad7
+f30001002d0a0508245536a4c59d17d30071d330
+f300020032ce00004c174444e087ffc14fe0a2fe
+d200000082b4c552bf542978ab2a30e008fc61ce
+</code></pre>
+</details>
+<details><summary>06 · משוב F4, דוח עצירה F8 וקודי תקלה</summary>
+<p>בתרגול מתקבל <code>0xF4</code> בכל כ־150 מילישניות. בהפעלה פיזית אין משוב מחזורי כזה. דוח <code>0xF8</code> יחיד עשוי להגיע אחרי <code>R:TILT</code> כשהייתה מצערת פעילה. המשוב מתאר חישוב תוכנה. אין מד סל״ד.</p>
+<div class="packetTable" tabindex="0"><table>
+<thead>
+<tr>
+<th>היסט</th>
+<th>פענוח</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0</td>
+<td><code>F4</code> באורך 13 בגרסאות ישנות או 17 מבנייה 6, או <code>F8</code> באורך 20</td>
+</tr>
+<tr>
+<td>1…4</td>
+<td>מצערת, סבסוב, גלגול, עלרוד לפי סדר הפקודה</td>
+</tr>
+<tr>
+<td>5, 7, 9, 11</td>
+<td>ארבעה <code>u16</code> בסדר M1 עד M4 במיקרו־שניות. חלק ב־10 לקבלת אחוזי PWM</td>
+</tr>
+<tr>
+<td>13, 15</td>
+<td>שני <code>i16</code> חלקי 100 במעלות. תחילה Pitch ואז Roll. חיובי פירושו אף למעלה או צד ימין נמוך. בתרגול מבנייה 7 הזוויות יחסיות לאופק הדריכה ובדוח עצירה הן ביחס להתקנה</td>
+</tr>
+<tr>
+<td>17</td>
+<td>ב־F8 בלבד. 1 זווית Pitch, 2 זווית Roll, 3–5 קצב X, Y, Z בהתאמה</td>
+</tr>
+<tr>
+<td>18</td>
+<td>ב־F8 בלבד. <code>i16</code> חלקי 10 במעלות לשנייה</td>
+</tr>
+</tbody></table></div>
+<p><code>R:LEVEL</code> דורש מנוחה ויישור. <code>R:ZERO</code> מציין מסגרת פתיחה לא תקינה או שפג תוקפה. <code>R:AUTH</code> מצביע על מונה או חתימה שגויים. <code>R:LINK</code> מציין איחור או החלפת מצב באמצע רצף. <code>R:IMU</code>, <code>R:BAT</code> ו־<code>R:TILT</code> מציינים עצירת חיישן, מתח או הטיה. <code>R:IDLE</code> מסיים המתנה ממושכת באפס. אחרי שגיאה עצור, טפל בגורם והתחל מחדש עם אתגר טרי.</p>
+</details>
+<details><summary>07 · בדיקת מנוע יחיד D2</summary>
+<p>צא ממצב שלט לפני הבדיקה. שלח <code>key?</code> וקבל <code>K</code> ואחריו 16 ספרות hex. שלח מסגרת של 20 בתים. הכותרת היא <code>[0xD2, motor, power, seq]</code>, כל שדה בית אחד. הוסף את 16 הבתים הראשונים של <code>HMAC-SHA256(bench.key, nonce8 + header4)</code>.</p>
+<ul>
+<li>בדיקת החתימה בלבד משתמשת ב־<code>D2 00 00 00</code> ובחתימה. תשובת <code>M:PROOF</code> מסיימת את האתגר ללא הפעלת יציאה.</li>
+<li>לבדיקה פיזית נדרש אתגר חדש, מנוע 1–4, עוצמה 5–35 ומונה 0 בתוך 1200 מילישניות. <code>M:1:05</code> מאשר התחלה במנוע 1 ובעוצמה 5. השאר את המנוע והעוצמה קבועים והגדל את המונה עד 31 לכל היותר.</li>
+<li>הפאנל מחדש כל כ־86 מילישניות. הבקר עוצר אחרי 350 מילישניות ללא חידוש או אחרי שתי שניות בסך הכול. <code>!</code> עוצר ומחזיר <code>M:OFF</code>. המתן לפחות 600 מילישניות אחרי עצירה. <code>M:WAIT</code> מציין שההמתנה טרם הסתיימה.</li>
+<li>במבט מלמעלה M3 על P2 קדמי שמאלי עם כיוון השעון, M2 על P4 קדמי ימני נגדו, M4 על P5 אחורי שמאלי נגדו, M1 על P1 אחורי ימני עם כיוון השעון. הכיוון נקבע בחיווט.</li>
+</ul>
+</details>
+<details><summary>08 · כיול ידני C1 וניסוי PID</summary>
+<p>מחוץ למצב שלט, כשאין בדיקת מנוע פעילה, כתוב ל־Terminal. ההגדרות תקפות לחיבור הנוכחי בלבד.</p>
+<div class="packetTable" tabindex="0"><table>
+<thead>
+<tr>
+<th>פקודה</th>
+<th>מבנה</th>
+<th>תשובה</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>0xC1</code></td>
+<td>13 בתים. שישה <code>i16</code> לתיקון XYZ תאוצה ב־mg ואז XYZ ג׳יירו בעשיריות מעלה לשנייה. הבקר מחסיר אותם מהמדידה</td>
+<td><code>C:OK</code> או <code>C:ERR</code></td>
+</tr>
+<tr>
+<td><code>0xC2</code></td>
+<td>19 בתים. תשעה <code>u16</code> בסדר P,I,D לכל אחד מהצירים X,Y,Z כפול 1000. תקרות P ו־I הן 8000 ותקרת D היא 1000 לאחר הכפלה</td>
+<td><code>P:OK</code> או <code>P:ERR</code></td>
+</tr>
+<tr>
+<td><code>0xC3</code></td>
+<td>משוב של 7 בתים ובו שלושה <code>i16</code> חלקי 10 לפי סדר צירי הג׳יירו</td>
+<td>Notify בערך כל 100 מילישניות</td>
+</tr>
+<tr>
+<td><code>pid0</code></td>
+<td>מחרוזת ASCII שמפסיקה את הניסוי</td>
+<td><code>P:OFF</code></td>
+</tr>
+</tbody></table></div>
+<p>טווח התיקון לג׳יירו הוא ±80. לתאוצה הטווח הוא ±220, ובמצב תיקון התקנה פעיל ±80. חישוב PID זה מיועד לתצוגת ניסוי בלבד. מקדמי הטיסה מוגדרים בנפרד ב־<code>remote.c</code>.</p>
+</details>
+<details><summary>09 · עדכון OTA ואישור גרסת ניסיון</summary>
+<p>רק ב־3.1 מחוץ לשלט ובדיקת מנוע. עדכון משתמש במפתח עצמאי <code>ota.key</code>. שמור את שני המפתחות מחוץ לקוד וליומנים. ללא צורך בעדכון, אפשר להסתפק ב־<code>ota?</code> לקריאת מספר הבנייה.</p>
+<ol>
+<li><code>ota?</code> מחזיר למשל <code>U:SA00000008C</code>. אחרי <code>U:S</code> מופיעים אזור A או B, שמונה תווי hex של מספר הבנייה ואז C לאישור קבוע או T לניסיון. בסיס A הוא <code>0x08010000</code> ובסיס B הוא <code>0x08020000</code>.</li>
+<li>בחר קובץ לאזור הנגדי עם מספר בנייה גבוה יותר. כותרת 48 בתים כוללת <code>FCU1</code>, בסיס, גרסה ואורך תמונה כשלושה <code>u32</code> ואחריהם HMAC בן 32 בתים על 16 בתי הפתיחה והתמונה. התמונה מרופדת לכפולה של 16 בתים.</li>
+<li>שלח <code>ota:key</code> ופענח <code>U:K</code> ו־16 תווי hex לאתגר. כותרת <code>F6</code> היא בית <code>0xF6</code>, בית פעולה 1 להתקנה או 2 לאישור, וגרסה <code>u32</code>. הוסף 14 בתים ראשונים של HMAC-SHA256 במפתח העדכון על ASCII של <code>FCUGATE1</code>, האתגר, בסיס האזור <strong>הפעיל</strong> כ־<code>u32</code> וכותרת F6 לפי הסדר.</li>
+<li><code>U:GO</code> מאשר שהאזור האחר נמחק. שלח את הקובץ כולו כולל כותרת לפי סדר, בכל פעם <code>0xF7</code>, מספר מקטע <code>u16</code> מאפס ו־16 בתי נתונים. <code>U:P</code> עם 8 תווי hex מציין את המונה הבא בכל 32 מקטעים ובסוף. פסק זמן של 12 שניות בשלב האתגר או ההעברה מבטל את הפעולה.</li>
+<li>שלח <code>ota:seal</code> והמתן ל־<code>U:READY</code> ולאתחול. לפני הסגירה אפשר לבטל עם <code>ota:cancel</code>. בשגיאת <code>U:ORDER</code> או <code>U:VERIFY</code> התחל מבדיקת מצב חדשה.</li>
+<li>התחבר שוב ובדוק T1, אזור, מספר בנייה וחיישנים. בקש אתגר חדש ושלח F6 עם פעולה 2 ומספר הבנייה הפעילה לפני 119 שניות מהאתחול. צפה ל־<code>U:OK</code> והתחבר שוב. ללא אישור הבקר מאתחל אחרי 120 שניות וחוזר לגרסה הקודמת.</li>
+</ol>
+</details>
+<details><summary>10 · מפת קוד ובדיקות לסוכן פיתוח</summary>
+<ul>
+<li><code>FCU-Panel/dist/protocol.js</code> מגדיר את ה־UUID, החיבור, מנויי Notify ופענוח מסגרות. <code>remote.js</code> מגדיר את השלט, <code>bench.js</code> את הבדיקות ו־<code>update.js</code> את תהליך העדכון.</li>
+<li>בגרסה המקומית <code>server.cjs</code> מקבל POST בינארי מאותו מקור. <code>/remote/sign</code> מקבל 16 בתים של אתגר וכותרת ומחזיר 12 בתי חתימה. <code>/bench/sign</code> מקבל 12 ומחזיר 16. אין להעביר מפתח בגוף הפנייה.</li>
+<li><code>update.cjs</code> בודק קבצים וחתימות. <code>/ota/package</code> מקבל בית ASCII של האזור המבוקש. <code>/ota/gate</code> מקבל את האזור הפעיל, 8 בתי אתגר ו־6 בתי כותרת ומחזיר מסגרת מלאה. באתר הסטטי <code>static/signer.js</code> מבצע פעולות אלה בדפדפן ללא שרת חתימה.</li>
+<li>בצד הלוח עיין ב־<code>Firmware/Bench/bench.c</code>, <code>bench_controls.c</code>, <code>remote.c</code> וב־<code>ota.c</code>. בדיקות לקוח רצים עם <code>npm test</code> מתוך <code>FCU-Panel</code> אחרי אתחול תת־המאגר של ST. בדיקות הקושחה ב־<code>Firmware/Bench/test/run.py</code> משתמשות בחומרה מדומה.</li>
+<li>לפני שינוי פרוטוקול הוסף וקטור בדיקה לשני הצדדים. בדוק כשלי חתימה, מונה שגוי, ניתוק, איחור ומעבר בין מצבים. לקוח חדש צריך להתחיל בקריאת נתונים ובתרגול ללא יציאות.</li>
+</ul>
+</details>
+      <!-- BLE:END -->
+    </article>
+    <article class="card box guide">
+      <h2><svg class="icon" aria-hidden="true"><use href="#i-help"></use></svg>חיבור ראשון</h2>
+      <ol>
+        <li>הנח את הבקר במנוחה על משטח יציב. אם הסוללה הקטנה מחוברת, אל תחבר USB עד לאימות זרם הטעינה המותר לה.</li>
+        <li>פתח את הפאנל בחלון Chrome או Edge רגיל במחשב עם Bluetooth פעיל. סגור אפליקציית טלפון שכבר מחוברת לבקר.</li>
+        <li>לחץ על <b>חיבור Bluetooth</b> ובחר <bdi>DRNTEST</bdi> אחרי צריבת גרסת הבדיקה. קוד הייחוס של ST עשוי להופיע בשם <bdi>DRN1110</bdi> או <bdi>DRN1120</bdi>.</li>
+        <li>אם הרשימה ריקה, נסה את הרשימה המורחבת בלשונית <b>אבחון</b>. נורית הטעינה <bdi>LD3</bdi> יכולה להיות כבויה בהזנה מסוללה. לוח חדש עשוי להגיע ללא קושחה. צריבה ראשונית נעשית דרך <bdi>ST-LINK</bdi> ומחבר <bdi>P8</bdi> לאחר זיהוי וגיבוי.</li>
+        <li>בגרסת הבדיקה <bdi>LED1</bdi> מהבהב בזמן פעילות ו־<bdi>LED2</bdi> דולק בחיבור. בלשונית <b>אבחון</b> בחר <b>פרטי מערכת</b>. סימן פלוס מציין שאתחול הרכיב הצליח. <bdi>IMU</bdi> הוא חיישן התנועה, <bdi>MAG</bdi> הוא המגנטומטר, <bdi>P</bdi> ו־<bdi>T</bdi> הם לחץ וטמפרטורה ו־<bdi>ADC</bdi> משמש למדידת מתח.</li>
+      </ol>
+      <h2><svg class="icon" aria-hidden="true"><use href="#i-gauge"></use></svg>איך לקרוא את הנתונים</h2>
+      <p>מתח הסוללה משוחזר בקירוב מהיחס ל־<bdi>4.2 V</bdi> שהקושחה שולחת. אין כאן מדידה של קיבולת שנותרה. לצורך בדיקת בטיחות יש להשתמש במד מתח. הטמפרטורה בגרסת הבדיקה מתעדכנת פעמיים בשנייה. קוד הייחוס קורא אותה באתחול.</p>
+      <p>גלגול ועלרוד הם אומדן ממד התאוצה, המדויק ביותר במנוחה. החזית היא שורת מחברי המנועים. איפוס התצוגה משנה את נקודת הייחוס בדפדפן בלבד.</p>
+      <p>הקפאה עוצרת רק את הגרף. הקלטה שומרת עד 60,000 הודעות בזיכרון הלשונית. ייצא את הנתונים לקובץ CSV לפני רענון או הקלטה חדשה. נתוני הדגמה מסומנים גם בקובץ.</p>
+      <h2>בדיקה על השולחן</h2>
+      <p>בגרסאות <bdi>DRNTEST 2.0 / 3.0 / 3.1</bdi> ניתן לכייל את ההטיה והג׳יירו, לכוון PID ולבדוק כל יציאת מנוע בנפרד. תיקוני הכיול הידניים ומקדמי ה־PID תקפים לחיבור הנוכחי בלבד. מקדמי הניסוי אינם משנים את הייצוב בשלט.</p>
+      <p>מגרסה <bdi>3.1</bdi> אפשר לעדכן את הקושחה דרך Bluetooth. ודא שהמתח יציב ובלשונית <b>אבחון</b> בחר <b>בדיקת עדכון</b>. אחרי ההעברה התחבר שוב ללוח ואשר את גרסת הניסיון תוך שתי דקות. ללא אישור הבקר חוזר לגרסה הקודמת.</p>
+      <p>מגרסה <bdi>3.0</bdi> לשונית <b>הטסה</b> עוצרת את שידור דגימות החיישנים. התחל בתרגול עם הבקר מונח אופקית. בתרגול המנועים נעולים. להפעלתם נדרשים בחירה מפורשת ולחיצה ממושכת. שחרור מקש הרווח או הסטיק השמאלי מאפס את המצערת ומשאיר את השלט מוכן לחידוש מהתחתית. מעבר לשונית מבטל דריכה ומחזיר את הדגימות. אין שמירת גובה.</p>
+      <p>חבר רק מנוע DC מוברש מתאים, לאחר ניתוק מקורות המתח. ודא שהסוללה והדרייבר מתאימים לזרם הדרוש, כולל זרם התנעה. קבע את המנוע לפני הפעלה. אין להשתמש בבדיקה עם ESC או מנוע תלת־פאזי.</p>
+      <p>בלשונית מנועים בחר מחבר, אמת קישור בעוצמה אפס ובחר עוצמה נמוכה. לאחר אישור הבטיחות יש להחזיק את הכפתור להפעלה. שחרר מיד אם המנוע לא מסתובב. זמן הבדיקה מוגבל לשתי שניות. אם הקשר נופל, הבקר מפסיק לקבל אישורים והיציאה נכבית בתוך כ־350 אלפיות השנייה מהאישור האחרון.</p>
+      <p>דיווח הדריכה אינו מחליף ניתוק מתח. אין לשתף את קובצי הצריבה או את המפתחות הפרטיים.</p>
+    </article>
+  </section>
+  <footer><span>STEVAL-FCU001V1</span><span id="foot">קושחה ניסיונית · עצירת שלט במקש Esc</span></footer>
+</main></body></html>

@@ -1,0 +1,3 @@
+[submodule "Firmware/ST_Drone_FCU_F401"]
+	path = Firmware/ST_Drone_FCU_F401
+	url = https://github.com/STMicroelectronics-CentralLabs/ST_Drone_FCU_F401.git
