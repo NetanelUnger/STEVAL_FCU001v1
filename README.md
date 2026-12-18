@@ -10,8 +10,8 @@
 | --- | --- |
 | אתר | [FCU-Panel](FCU-Panel/) · [מדריך למשתמש](FCU-Panel/README.md) |
 | Wiki למפתחים ולסוכנים | [BLE.md](FCU-Panel/BLE.md) · שירותי GATT, מאפיינים, מבני הודעות, קודי שגיאה ווקטורי בדיקה |
-| קושחה | [Firmware/Bench](Firmware/Bench/) · [בנייה, בדיקות ושחזור](Firmware/Bench/README.md) |
-| קושחת Zephyr ללוח נוסף | [Firmware/Zephyr](Firmware/Zephyr/README.md) · בנייה, סימולציה, ST-LINK, דיבוג ועדכוני A/B עם מפתחות נפרדים |
+| קושחה פעילה · Zephyr | [Firmware/Zephyr](Firmware/Zephyr/README.md) · [עדכון הלוח הקיים](Firmware/Zephyr/README.md#existing-board), סימולציה והתקנת לוח נוסף |
+| קושחת Bench וקוד משותף | [Firmware/Bench](Firmware/Bench/README.md) · שלט, בדיקות מנועים, קוד OTA, בנייה ושחזור |
 | דרייברים של ST | [ST_Drone_FCU_F401](https://github.com/STMicroelectronics-CentralLabs/ST_Drone_FCU_F401/tree/f6e3e75629b122fdd82df3de7510e28f05534948) כתת־מאגר בגרסה קבועה |
 | פריסה | [GitHub Actions](.github/workflows/azure-static-web-apps-blue-mushroom-02713a303.yml) · Azure Static Web Apps |
 
@@ -47,6 +47,6 @@ npm run build
 
 ## מפתחות פרטיים
 
-- קבצים ב־`Firmware/Bench/private/`, קובצי צריבה, גיבויי Flash ותוצרי OTA נשמרים מחוץ ל־Git. אל תכניס אותם ל־Actions או לתיקיית האתר. גבה אותם בנפרד. בעבודה עם בקר קיים שחזר את `ota.key` ואת `mount.h` אם הוגדר עבורו תיקון התקנה, לפני בניית עדכון.
+- שתי תיקיות `private/` של Bench ושל Zephyr, קובצי צריבה, גיבויי Flash ותוצרי OTA נשמרים מחוץ ל־Git. אל תכניס אותם ל־Actions או לתיקיית האתר. גבה אותם בנפרד לכל לוח. לפני בניית עדכון שחזר את `ota.key` של הלוח ואת `mount.h` אם הוגדר עבורו תיקון התקנה.
 - בשרת המקומי החתימה מתבצעת ב־Node.js. באתר הסטטי בחר את `ota.key` והחבילות המתאימות רק לצורך עדכון, לפני חיבור BLE. ב־V2 השליטה פתוחה לכל מי שמתחבר לבקר ללא מפתח. גרסאות V1 נשארות זמינות לקריאה ולעדכון ב־3.1. הקוד משתמש ב־[Web Crypto](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/importKey) בזיכרון הלשונית. בחר קבצים רק באתר שאת הקוד שלו בדקת ואתה סומך עליו. אפשר לנקות אותם אחרי הניתוק או לרענן את הדף.
 - סוד הפריסה של Azure נפרד לחלוטין ממפתחות הבקר. אין צורך במפתחות כדי לקרוא חיישנים, לעיין במדריך או להשתמש בהדגמה.
