@@ -15,20 +15,6 @@ const Remote = (() => {
        (!seq && values.some(Boolean))) throw Error('Invalid controls');
     return new Uint8Array([sport?0xf5:0xf3,Number(live),seq&255,seq>>8,...values]);
   }
-  async function signed(nonce,head) {
-    if(!/^[a-f0-9]{16}$/.test(nonce)) throw Error('Invalid nonce');
-    const body=new Uint8Array(16);
-    body.set(nonce.match(/../g).map(s=>parseInt(s,16)));
-    body.set(head,8);
-    if(typeof FCU_STATIC==='undefined'){
-      const res=await fetch('/remote/sign',{method:'POST',body,cache:'no-store',redirect:'error',
-        headers:{'Content-Type':'application/octet-stream'},signal:AbortSignal.timeout(180)});
-      const tag=new Uint8Array(await res.arrayBuffer());
-      if(!res.ok || tag.length!==12) throw Error('Signer unavailable');
-      return new Uint8Array([...head,...tag]);
-    }
-    return StaticSigner.sign(body);
-  }
   const faults={
     'R:LINK':'אין רצף פקודות. בדוק את הקישור ונסה שוב.',
     'R:LEVEL':'לא נקבע אופק. הנח את השלדה ישר, המתן שנייה ללא תנועה ונסה שוב. אם זה חוזר, בדוק את כיול האופק.',
@@ -36,9 +22,8 @@ const Remote = (() => {
     'R:BAT':'מתח הסוללה מחוץ לטווח המותר. בדוק במולטימטר.',
     'R:TILT':'הבקר זיהה הטיה או סיבוב חריגים.',
     'R:IDLE':'זמן ההמתנה באפס הסתיים. אפשר להתחיל שוב.',
-    'R:AUTH':'אימות הפקודה נכשל. ודא שמפתח השליטה תואם לבקר.',
+    'R:SEQ':'רצף הפקודות שגוי. נדרשת דריכה מחדש.',
     'R:ZERO':'נדרשת דריכה מחדש עם כל הערוצים באפס.',
-    'R:KEY':'לא התקבל קוד אימות תקין.',
     'R:RANGE':'הפקודה חרגה מהטווח המותר.',
     'R:REJECT':'הבקר דחה את הפקודה.'
   };
@@ -79,10 +64,6 @@ const Remote = (() => {
     function reply(s) {
       if(pending?.match(s)){pending.receive(s);return}
       if(phase==='arming' || phase==='active'){
-        if(s==='R:REJECT' && phase==='arming' && session?.sport){
-          stop('מצב ספורט דורש קושחה מבנייה 5. אפשר לבחור רגיל או לעדכן באבחון.');
-          return;
-        }
         if(faults[s] || s==='R:SAFE') stop(faults[s] || 'הבקר עצר את הפקודות.');
       }
     }
@@ -138,8 +119,7 @@ const Remote = (() => {
       if(!visible || !quiet || !['ready','active','arming'].includes(phase))return;
       transition('!',reason);
     }
-    const missingKey=()=>typeof FCU_STATIC!=='undefined' && !demo() && !StaticSigner.ready;
-    const enabled=()=>!missingKey() && visible && phase==='ready' && quiet && !document.hidden &&
+    const enabled=()=>visible && phase==='ready' && quiet && !document.hidden &&
       (demo() || supported()) && (!real || supported());
     function select(live){
       if(phase!=='ready' || hold || (live && !supported()))return;
@@ -183,11 +163,9 @@ const Remote = (() => {
       const s=session={real,sport,seq:0,marks:[],sim:demo(),sending:false,zeroPending:false};
       try{
         if(!s.sim){
-          const key=await exchange('rc:key',k=>/^R:K[0-9a-f]{16}$/.test(k));
-          if(session!==s)return;
-          s.nonce=key.slice(3);
-          const frame=await signed(s.nonce,header(s.real,0,[0,0,0,0],s.sport));
+          await exchange('rc:prep',v=>v==='R:READY');
           if(session!==s || document.hidden)return;
+          const frame=header(s.real,0,[0,0,0,0],s.sport);
           const began=now();
           const expected=s.sport?(s.real?'R:SPORTARM':'R:SPORTTEST'):(s.real?'R:ARMED':'R:TEST');
           await exchange(frame,v=>v===expected);
@@ -200,13 +178,13 @@ const Remote = (() => {
         render();
         send(s);
       } catch {
-        if(session===s)stop('הדריכה נכשלה. בדוק את הקישור ואת מפתח השליטה.');
+        if(session===s)stop('הדריכה נכשלה. בדוק את חיבור ה־Bluetooth.');
       }
     }
     function timeout(s){
       if(session===s)stop('עיכוב בשליחת פקודות. בדוק את חיבור ה־Bluetooth.');
     }
-    // Normal release sends a signed all-zero frame, without invalidating the session.
+    // Normal release sends an all-zero frame, without invalidating the session.
     // If a write is already in flight, only zero may follow it.
     function release(){
       if(phase!=='active' || !session)return;
@@ -239,13 +217,8 @@ const Remote = (() => {
       const zero=s.zeroPending;
       s.sending=true;
       try{
-        const head=header(s.real,s.seq+1,axes,s.sport);
+        const bytes=header(s.real,s.seq+1,zero?[0,0,0,0]:axes,s.sport);
         if(!s.sim){
-          const bytes=await signed(s.nonce,head);
-          if(s!==session)return;
-          // A release during signing supersedes an unsent frame, preserving the sequence.
-          if(!zero && s.zeroPending)return;
-          if(now()-s.lastWrite>=220 || document.hidden || !visible)return timeout(s);
           s.lastWrite=now();
           clearTimeout(s.deadline);
           s.deadline=setTimeout(()=>timeout(s),220);
@@ -388,7 +361,7 @@ const Remote = (() => {
       $('flight').classList.toggle('driving',real);
       $('flight').classList.toggle('rcActive',active);
       set('rcLink',local?'הדגמה מקומית':quiet?'BLE · שידור חיישנים כבוי':changing?'מחליף מצב…':
-        version?'בקר מחובר':radio.active?.trial?'גרסת ניסיון':mode()==='live'?'נדרשת גרסת DRNTEST 3.0 ומעלה':'ממתין לחיבור');
+        version?'בקר מחובר':radio.active?.trial?'גרסת ניסיון':radio.active?.legacy?'נדרש עדכון קושחה':mode()==='live'?'נדרשת גרסת DRNTEST 3.0 ומעלה':'ממתין לחיבור');
       $('rcLink').classList.toggle('good',quiet && !local);
       const driveState=Math.round(throttle)?'דרוך · שליטת מנועים':'דרוך · מצערת באפס';
       const state=active?(real?driveState:'תרגול · יציאות נעולות'):busy?'ממתין לאישור':phase==='stop'?'עוצר…':
@@ -400,11 +373,11 @@ const Remote = (() => {
         left!==null?'שחרור הסטיק השמאלי עוצר מיד את פקודות המנועים.':'התחל בתחתית הסטיק השמאלי או החזק רווח ולחץ W.';
       set('rcMessage',hold && !local?'השאר את השלדה אופקית ויציבה עד לאישור.':message || (changing?'ממתין לאישור מהבקר.':active?hint:
         busy?'שמור את הלוח ישר וללא תנועה.':ready?(local?'אפשר להתנסות בשלט ללא חיבור לחומרה.':
-        missingKey()?'התנתק ובחר מפתח שליטה תחת ״חתימה במכשיר הזה״ לפני החיבור.':
         real?'הדריכה מאפשרת הפעלת מנועים. הנח את הרחפן ישר ויציב לפני הלחיצה.':'הנח את הרחפן ישר ויציב. בתרגול היציאות נעולות.'):
         radio.active?.trial?'השלט נעול עד לאישור גרסת הניסיון בלשונית אבחון.':
+        radio.active?.legacy?'לשימוש בשלט עדכן את הבקר לגרסת V2.':
         mode()==='live'?'נדרש בקר DRNTEST 3.0 ומעלה.':'להתחלה, התחבר לבקר או בחר במצב הדגמה.'));
-      set('rcArmText',active?'השלט פעיל':busy?'מאמת…':real?'החזק לדריכה · שנייה':'החזק לתרגול · שנייה');
+      set('rcArmText',active?'השלט פעיל':busy?'ממתין לבקר…':real?'החזק לדריכה · שנייה':'החזק לתרגול · שנייה');
       if(hold)$('rcHold').style.transform='scaleX('+clip((t-hold.start)/HOLD_MS,0,1)+')';
       const m=session?.marks;
       const hz=m?.length>2 && m.at(-1)>m[0] ? ((m.length-1)*1000/(m.at(-1)-m[0])).toFixed(1) : '—';
@@ -422,6 +395,6 @@ const Remote = (() => {
     }
     return {reset,show,render,confirm,reply,mix,trip,quiet:()=>quiet};
   }
-  return {init,header,signed,tiltDifferences};
+  return {init,header,tiltDifferences};
 })();
 if(typeof module!=='undefined')module.exports=Remote;

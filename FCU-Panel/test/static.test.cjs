@@ -6,6 +6,7 @@ const {readFileSync} = require('node:fs');
 const {join} = require('node:path');
 const {createSigner} = require('../static/signer.js');
 const wire = require('../dist/protocol.js');
+const {motorFrame} = require('../dist/bench.js');
 const {header} = require('../dist/remote.js');
 const {checked,proof} = require('../update.cjs');
 const docs = readFileSync(join(__dirname,'../BLE.md'),'utf8');
@@ -28,38 +29,26 @@ test('the published GATT table and its read-only example match the client',async
   assert.deepEqual(events,['connect','versionFw']);
 });
 
-test('the BLE Wiki test vectors agree with Web Crypto and Node HMAC',async()=>{
-  const signer = createSigner();
-  const key = Buffer.alloc(32);
-  await signer.load('controlKey',[file(key)]);
-  const heads = [header(false,0,[0,0,0,0]),header(false,1,[45,10,5,8]),
-    header(false,2,[50,-50,0,0]),Uint8Array.of(0xd2,0,0,0)];
-  for (const head of heads) {
-    const req = Buffer.concat([nonce,head]);
-    const result = await signer.sign(req);
-    const tag = createHmac('sha256',key).update(req).digest().subarray(0,20-head.length);
-    assert.equal(hex(result),hex(Buffer.concat([head,tag])));
-    assert.ok(docs.includes(hex(result)));
+test('the BLE Wiki control examples are complete V2 packets',()=>{
+  for(const packet of [header(false,0,[0,0,0,0]),header(false,1,[45,10,5,8]),
+    header(false,2,[50,-50,0,0]),motorFrame(0,0,0)]) {
+    assert.ok(docs.split(/\r?\n/).includes(hex(packet)));
   }
 });
 
-test('static signing rejects malformed requests, missing, replaced and cleared credentials',async()=>{
-  const signer = createSigner();
-  const request = h=>Buffer.concat([nonce,Buffer.from(h,'hex')]);
-  const first = request('f500000000000000');
-  await assert.rejects(signer.sign(first));
-  await signer.load('controlKey',[file(Buffer.alloc(32,12))]);
-  assert.equal((await signer.sign(first)).length,20);
-  for(const bad of ['','d2010400','d2012400','d2000002','d2050800','d2021820',
-    'f301000001000000','f302010000000000','f301ffff32000000','f301010065000000',
-    'f301010064800000','f301010064006500','f3010100640000ff01','f701010064000000'])
-    await assert.rejects(signer.sign(request(bad)));
-  await assert.rejects(signer.load('controlKey',[file(Buffer.alloc(31))]));
-  assert.equal(signer.ready,false);
-  const pending=signer.load('controlKey',[file(Buffer.alloc(32,1))]);
+test('static signer only accepts OTA credentials and discards stale imports',async()=>{
+  const signer=createSigner();
+  const key=file(Buffer.alloc(32,12));
+  assert.equal(signer.sign,undefined);
+  await assert.rejects(signer.load('controlKey',[key]));
+  await signer.load('updateKey',[key]);
+  assert.ok(signer.status());
+  await assert.rejects(signer.load('updateKey',[file(Buffer.alloc(31))]));
+  assert.equal(signer.status(),'');
+  const pending=signer.load('updateKey',[key]);
   signer.clear();
   await pending;
-  await assert.rejects(signer.sign(first));
+  assert.equal(signer.status(),'');
 });
 
 function image(slot,version,key){

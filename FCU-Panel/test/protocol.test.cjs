@@ -119,7 +119,7 @@ test('practice mixer reads signed inputs and four little endian PWM widths only 
   const good=frame('f4 37 c4 00 01 6400 2c01 0000 5203');
   p.term.push(good);
   assert.equal(samples.length,0);
-  p.term.push(new DataView(new TextEncoder().encode('DRNTEST 3.1 / V1').buffer));
+  p.term.push(new DataView(new TextEncoder().encode('DRNTEST 3.1 / V2').buffer));
   p.term.push(frame('f4 37'));
   p.term.push(frame('f4 37 c4 00 01 6400 2c01 0000 5303'));
   p.term.push(frame('f4 37 65 00 01 6400 2c01 0000 5203'));
@@ -133,7 +133,7 @@ test('practice mixer reads signed inputs and four little endian PWM widths only 
   p.term.push(sport);
   assert.equal(samples.length,2);
   assert.deepEqual(samples[1],{axes:[100,0,100,0],pwm:[61,61,88,88]});
-  assert.deepEqual(p.messages,['DRNTEST 3.1 / V1']);
+  assert.deepEqual(p.messages,['DRNTEST 3.1 / V2']);
   p.radio.close();
 });
 
@@ -146,7 +146,7 @@ test('build 6 practice angles and post-cut report use different events with vali
   const valid=frame('f8 '+head+'0ced b004 01 0cfe');
   p.term.push(valid);
   assert.equal(trips.length,0);
-  p.term.push(new DataView(new TextEncoder().encode('DRNTEST 3.1 / V1').buffer));
+  p.term.push(new DataView(new TextEncoder().encode('DRNTEST 3.1 / V2').buffer));
   p.term.push(frame('f4 '+head+'24fa 2c01'));
   p.term.push(frame('f4 '+head+'6fe5 2c01')); // -68.01 degrees
   p.term.push(frame('f4 '+head+'24fa'));
@@ -161,6 +161,21 @@ test('build 6 practice angles and post-cut report use different events with vali
   p.radio.close();
 });
 
+test('legacy and trial controllers remain updateable with all controls disabled',async()=>{
+  for(const tag of ['V1','T1','T2']){
+    const p=peripheral();
+    await p.radio.connect();
+    p.term.push(new DataView(new TextEncoder().encode('DRNTEST 3.1 / '+tag).buffer));
+    await assert.rejects(p.radio.remote('rc:on'));
+    await assert.rejects(p.radio.command(new TextEncoder().encode('m:prep')));
+    assert.equal(p.radio.active.trial,tag.startsWith('T'));
+    p.radio.active.updating=true;
+    await p.radio.update('ota?');
+    assert.deepEqual(p.writes,[[FCU.terminal,'ota?']]);
+    p.radio.close();
+  }
+});
+
 test('only a recognized 3.x controller accepts the separate RC protocol',async()=>{
   const notify=(p,s)=>p.term.push(new DataView(new TextEncoder().encode(s).buffer));
   for(const [name,version,enabled] of [
@@ -172,20 +187,20 @@ test('only a recognized 3.x controller accepts the separate RC protocol',async()
     p.radio.hooks.remote=s=>replies.push(s);
     await p.radio.connect();
     await assert.rejects(p.radio.remote('rc:on'));
-    notify(p,'DRNTEST '+version+' / V1');
+    notify(p,'DRNTEST '+version+' / V2');
     if(!enabled){
       await assert.rejects(p.radio.remote('rc:on'));
       assert.equal(p.writes.length,0);
     }else{
       assert.ok(p.radio.active.bench);
-      for(const v of ['rc:on','rc:key','!','rc:off'])await p.radio.remote(v);
-      notify(p,'R:QUIET');notify(p,'R:K0123456789abcdef');notify(p,'R:TEST');
-      assert.deepEqual(replies,['R:QUIET','R:K0123456789abcdef','R:TEST']);
+      for(const v of ['rc:on','rc:prep','!','rc:off'])await p.radio.remote(v);
+      notify(p,'R:QUIET');notify(p,'R:READY');notify(p,'R:TEST');
+      assert.deepEqual(replies,['R:QUIET','R:READY','R:TEST']);
       assert.equal(p.messages.length,1);
       await assert.rejects(p.radio.command(new TextEncoder().encode('rc:on')));
-      for(const v of ['arm','key?','rc:arm',new Uint8Array(20),new Uint8Array([243])])
+      for(const v of ['arm','rc:key','key?','rc:arm',new Uint8Array(20),new Uint8Array([243])])
         await assert.rejects(p.radio.remote(v));
-      const frame=new Uint8Array(20);frame[0]=0xf3;
+      const frame=new Uint8Array(8);frame[0]=0xf3;
       for(const [i,v] of [[1,2],[4,1],[5,255],[6,1],[7,1]]){
         frame[i]=v;await assert.rejects(p.radio.remote(frame));frame[i]=0;
       }

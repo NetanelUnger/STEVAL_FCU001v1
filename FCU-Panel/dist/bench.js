@@ -30,21 +30,7 @@ const BenchTools = (() => {
     v.forEach((x,i)=>view.setInt16(1+2*i,Math.round(x*(op===0xc2?1000:1)),true));
     return data;
   }
-  async function signed(nonce,m,d,seq) {
-    if(!/^K[a-f0-9]{16}$/.test(nonce)) throw Error('No challenge');
-    const input=new Uint8Array(12);
-    input.set(nonce.slice(1).match(/../g).map(h=>parseInt(h,16)));
-    input.set([0xd2,m,d,seq],8);
-    if(typeof FCU_STATIC==='undefined'){
-      const result=await fetch('/bench/sign',{method:'POST',headers:{'Content-Type':'application/octet-stream'},
-        body:input,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(450)});
-      if(!result.ok) throw Error('Local signer unavailable');
-      const tag=new Uint8Array(await result.arrayBuffer());
-      if(tag.length!==16) throw Error('Signing error');
-      return new Uint8Array([...input.slice(8),...tag]);
-    }
-    return StaticSigner.sign(input);
-  }
+  const motorFrame=(channel,power,seq)=>new Uint8Array([0xd2,channel,power,seq]);
   function init({radio,mode,now,log,clearPose}) {
     const $=id=>document.getElementById(id);
     const all=s=>Array.from(document.querySelectorAll(s));
@@ -58,9 +44,9 @@ const BenchTools = (() => {
     const storage=(k)=>(k==='cal' && radio.active?.ota?'fcu6.':'fcu2.')+k+'.'+device;
     function get(k){try{return JSON.parse(localStorage.getItem(storage(k)))}catch{return null}}
     function save(k,v){try{localStorage.setItem(storage(k),JSON.stringify(v));return true}catch{return false}}
-    const commands={ 'M:AUTH':'האימות נכשל. ודא שהמפתח מתאים לגרסה שבלוח.',
+    const commands={ 'M:SEQ':'רצף הפקודות שגוי. התחל את הבדיקה מחדש.',
       'M:BAT':'מתח הסוללה מחוץ לטווח הבדיקה.', 'M:WAIT':'המתן רגע לפני ניסיון נוסף.',
-      'M:TIME':'הבדיקה נעצרה בבקר.', 'M:RNG':'לא ניתן ליצור קוד בדיקה.',
+      'M:TIME':'הבדיקה נעצרה בבקר.',
       'C:ERR':'הכיול חורג מהטווח. ודא שהשלדה אופקית ושהלוח מקובע במקומו.', 'P:ERR':'המקדמים נדחו בבקר.' };
     const note=(id,v,error=false)=>{set(id,v);$(id).classList.toggle('danger',error)};
     const usable=()=>demo || (verified && mode()==='live' && radio.active?.bench);
@@ -73,7 +59,7 @@ const BenchTools = (() => {
         if(w.match(text)) w.resolve(text);
         else w.reject(Error(commands[text]||'הבקר דחה את הבקשה.'));
       }
-      if(active && /^M:(TIME|OFF|BAT|AUTH|ERR|RANGE)/.test(text)) stop(commands[text]||'הבקר עצר את הבדיקה.');
+      if(active && /^M:(TIME|OFF|BAT|SEQ|ERR|RANGE)/.test(text)) stop(commands[text]||'הבקר עצר את הבדיקה.');
       if(text==='M:OFF' && !active && !task) note('driveMsg','הבקר אישר עצירה.');
     }
     function request(cmd,match) {
@@ -126,10 +112,9 @@ const BenchTools = (() => {
       if(!alive(h)) {if(h===active)stop();return;}
       try {
         if(!demo) {
-          if(!h.seq) h.nonce=await request(bytes('key?'),s=>/^K[0-9a-f]{16}$/.test(s));
+          if(!h.seq) await send(bytes('m:prep'),'M:READY');
           if(!alive(h)) return;
-          const frame=await signed(h.nonce,h.m,h.d,h.seq);
-          if(!alive(h)) return;
+          const frame=motorFrame(h.m,h.d,h.seq);
           if(!h.seq) await request(frame,s=>s==='M:'+h.m+':'+String(h.d).padStart(2,'0'));
           else await radio.command(frame);
         }
@@ -185,14 +170,13 @@ const BenchTools = (() => {
       task='proof';proof=false;lock();render();
       try{
         if(!demo) {
-          const key=await request(bytes('key?'),s=>/^K[0-9a-f]{16}$/.test(s));
-          const frame=await signed(key,0,0,0);
+          await send(bytes('m:prep'),'M:READY');
           if(id!==session || task!=='proof' || tab!=='motors')return;
-          await send(frame,'M:PROOF');
+          await send(motorFrame(0,0,0),'M:PROOF');
         }
         if(id!==session)return;
         proof=true;
-        note('driveMsg',demo?'הדגמה בלבד. אין יציאה פיזית.':'הקישור אומת ללא הפעלת מנוע. בדוק את תנאי הבטיחות לפני לחיצה.');
+        note('driveMsg',demo?'הדגמה בלבד. אין יציאה פיזית.':'הבקר ענה ללא הפעלת מנוע. בדוק את תנאי הבטיחות לפני לחיצה.');
       } catch(e) {if(id===session)note('driveMsg',e.message,true)}
       finally{if(id===session){task=null;render()}}
     };
@@ -340,15 +324,14 @@ const BenchTools = (() => {
       const fresh=sensorReady(t);
       const ready=fresh && !armed && !active && !task && !samples;
       const version=radio.active?.ota?'3.1':radio.active?.remote?'3.0':'2.0';
-      const status=radio.active?.trial?'גרסת ניסיון · ממתינה לאישור באבחון':demo?'הדגמה ללא חומרה':verified?(fresh?'DRNTEST '+version+' מחובר':'ממתין לחיישנים'):mode()==='live'?'נדרשת גרסת DRNTEST 2.0 ומעלה':'ממתין לחיבור Bluetooth';
+      const status=radio.active?.trial?'גרסת ניסיון · ממתינה לאישור באבחון':demo?'הדגמה ללא חומרה':radio.active?.legacy?'לשליטה יש לעדכן את הקושחה לגרסת V2':verified?(fresh?'DRNTEST '+version+' מחובר':'ממתין לחיישנים'):mode()==='live'?'נדרשת גרסת DRNTEST 2.0 ומעלה':'ממתין לחיבור Bluetooth';
       for(const el of all('.benchStatus')){if(el.textContent!==status)el.textContent=status;el.classList.toggle('good',!!fresh && !demo)}
       if(tab==='motors'){
         const powerOk=voltageSafe(t);
         const driveReady=fresh && powerOk && !task && !samples;
         set('driveV',t-envAt<1200 && env?.volts?env.volts.toFixed(2)+' V':'— V');
-        const missingKey=typeof FCU_STATIC!=='undefined' && !demo && !StaticSigner.ready;
-        $('proof').disabled=!ready || t<rest || missingKey;
-        set('proofState',missingKey?'נדרש מפתח שליטה לפני חיבור':task==='proof'?'בודק…':!proof?'נדרש אימות':!fresh?'ממתין לחיישנים':!powerOk?'בדוק מתח סוללה':demo?'אימות מדומה':'הקישור אומת');
+        $('proof').disabled=!ready || t<rest;
+        set('proofState',task==='proof'?'בודק…':!proof?'יש לבדוק את הקישור':!fresh?'ממתין לחיישנים':!powerOk?'בדוק מתח סוללה':demo?'בדיקה מדומה':'הבקר ענה');
         $('proofState').classList.toggle('good',!!(proof && fresh && powerOk));
         $('safe').disabled=!proof || !driveReady || !!active;
         if(!driveReady && !active)$('safe').checked=false;
@@ -404,6 +387,6 @@ const BenchTools = (() => {
     return {start,reset,show,packet,render,confirm,reply,pid,stationary:()=>demo && !!samples,
       demoTrim:()=>trims,busy:()=>!!(task||active)};
   }
-  return {init,calibrate,validTrim,validGains,config,signed};
+  return {init,calibrate,validTrim,validGains,config,motorFrame};
 })();
 if(typeof module!=='undefined')module.exports=BenchTools;

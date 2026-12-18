@@ -153,19 +153,21 @@ const FCU = (() => {
                   return;
                 }
                 const text=new TextDecoder().decode(view).replace(/\0/g,'');
-                if (device.name==='DRNTEST' && /^DRNTEST (?:[23]\.0 \/ V1|3\.1 \/ [VT]1)$/.test(text) &&
+                if (device.name==='DRNTEST' && /^DRNTEST (?:[23]\.0 \/ V[12]|3\.1 \/ [VT][12])$/.test(text) &&
                     session.channels.length===3 && c.properties.write && c.writeValueWithResponse) {
-                  session.trial=text.endsWith('/ T1');
+                  // V1 can still receive an update. Only V2 understands short control frames.
+                  session.legacy=text.endsWith('1');
+                  session.trial=text.includes('/ T');
                   session.ota=text.startsWith('DRNTEST 3.1 ');
-                  session.bench=!session.trial;
+                  session.bench=!session.trial && !session.legacy;
                   session.remote=session.bench && text.startsWith('DRNTEST 3.');
                 }
                 if(session.ota && /^U:[a-zA-Z0-9]{1,17}$/.test(text)) this.hooks.update?.(text);
-                else if(session.remote && /^R:(K[0-9a-f]{16}|[A-Z]+)$/.test(text)) {
+                else if(session.remote && /^R:[A-Z]+$/.test(text)) {
                   session.sportPractice=text==='R:SPORTTEST';
                   this.hooks.remote?.(text);
                 }
-                else if(session.bench && /^(K[0-9a-f]{16}|[PCM]:[A-Z0-9:]+)$/.test(text)) this.hooks.reply?.(text);
+                else if(session.bench && /^[PCM]:[A-Z0-9:]+$/.test(text)) this.hooks.reply?.(text);
                 else this.hooks.text(text);
               });
               session.console = c;
@@ -198,9 +200,9 @@ const FCU = (() => {
     }
     async remote(value) {
       if(!this.active?.remote || this.active.updating) throw new Error('Remote unavailable');
-      if(['rc:on','rc:off','rc:key','!'].includes(value))
+      if(['rc:on','rc:off','rc:prep','!'].includes(value))
         return this.#write(new TextEncoder().encode(value),true);
-      if(!(value instanceof Uint8Array) || value.length!==20 ||
+      if(!(value instanceof Uint8Array) || value.length!==8 ||
          (value[0]!==0xf3 && !(this.active.ota && value[0]===0xf5)) ||
          value[1]>1 || (value[2]===255 && value[3]===255) || value[4]>100 ||
          value.slice(5,8).some(x=>x>100 && x<156) ||
@@ -210,11 +212,11 @@ const FCU = (() => {
     async command(bytes) {
       if (!this.active?.bench || this.active.updating || !(bytes instanceof Uint8Array)) throw new Error('Bench unavailable');
       const [op,m,d,seq]=bytes;
-      const signed=op===0xd2 && bytes.length===20 && seq<32 &&
+      const motor=op===0xd2 && bytes.length===4 && seq<32 &&
         ((m===0 && d===0 && seq===0)||(m>=1 && m<=4 && d>=5 && d<=35));
       const config=(op===0xc1 && bytes.length===13)||(op===0xc2 && bytes.length===19);
       const token=new TextDecoder().decode(bytes);
-      if(!signed && !config && !['key?','!','pid0'].includes(token)) throw new Error('Unexpected command');
+      if(!motor && !config && !['m:prep','!','pid0'].includes(token)) throw new Error('Unexpected command');
       return this.#write(bytes,true);
     }
     async #write(bytes,bench) {

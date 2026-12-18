@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {header,signed,tiltDifferences}=require('../dist/remote.js');
+const {header,tiltDifferences}=require('../dist/remote.js');
 
 test('practice compares left vs right and rear vs front, excluding collective and yaw',()=>{
   assert.deepEqual(tiltDifferences([0,0,0,0]),[0,0]);
@@ -28,19 +28,7 @@ test('mode is explicit, neutral always comes first and sequence never wraps',()=
   assert.throws(()=>header('false',0,[0,0,0,0]));
 });
 
-test('nonce is signed locally and only 20 bytes go to the terminal',async t=>{
-  const head=header(false,43,[8,-7,6,-5]);
-  const nonce='0123456789abcdef';
-  const tag=Buffer.alloc(12,48);
-  const signer=t.mock.method(globalThis,'fetch',async(path,opt)=>{
-    assert.equal(path,'/remote/sign');
-    assert.equal(opt.method,'POST');
-    assert.deepEqual([...opt.body],[...Buffer.from(nonce,'hex'),...head]);
-    return new Response(tag);
-  });
-  assert.deepEqual([...await signed(nonce,head)],[...head,...tag]);
-  await assert.rejects(signed('short',head));
-  assert.equal(signer.mock.callCount(),1);
-  signer.mock.mockImplementation(async()=>new Response(tag.slice(1)));
-  await assert.rejects(signed(nonce,head));
+test('control frames are complete without a network signer',()=>{
+  assert.deepEqual([...header(false,43,[8,-7,6,-5])],[0xf3,0,43,0,8,249,6,251]);
+  assert.equal(require('../dist/remote.js').signed,undefined);
 });

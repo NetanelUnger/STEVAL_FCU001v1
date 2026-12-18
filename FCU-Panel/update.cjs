@@ -40,7 +40,7 @@ async function serve(req,res,route,allowed){
     key=await readFile(path.join(dir,'private/ota.key'));
     if(key.length!==32)throw Error('Key');
     // Only the two independently authenticated application files are accessible.
-    // The wired bootloader, control keys and backups are never served.
+    // The wired bootloader, OTA key and backups are never served.
     const letter=pack || q[10]===2 ? slot : slot==='A'?'B':'A';
     const blob=await readFile(path.join(dir,'out/ota/release',letter+'.fcu'));
     const version=checked(blob,letter,key);

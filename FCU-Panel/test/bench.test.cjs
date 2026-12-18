@@ -27,23 +27,24 @@ test('config packets match STM32 signed offsets, thousandths and bounds',()=>{
   assert.throws(()=>bench.config(0xcd,gains));
 });
 
-test('only verified 2.0 connections can issue bench commands, with no fallback to legacy writes',async()=>{
+test('only recognized V2 connections can issue bench commands, with no fallback to legacy writes',async()=>{
   const sent=[];
   const radio=new Radio(null,{});
   radio.active={alive:true,console:{uuid:terminal,properties:{write:true},
     writeValueWithResponse:async b=>sent.push([...b])}};
-  const command=(m,d,seq)=>Uint8Array.from([0xd2,m,d,seq,...Array(16).fill(0)]);
+  const command=(m,d,seq)=>Uint8Array.from([0xd2,m,d,seq]);
   await assert.rejects(radio.command(command(0,0,0)));
   radio.active.bench=true;
   for(const frame of [command(5,5,0),command(0,5,0),command(1,4,0),command(4,36,0),
-      command(1,10,32),command(0,0,1),new Uint8Array([0xd2,1,5,0])]){
+      command(1,10,32),command(0,0,1),Uint8Array.from([0xd2,1,5,0,...Array(16).fill(0)]),new TextEncoder().encode("key?")]){
     await assert.rejects(radio.command(frame));
   }
   assert.deepEqual(sent,[]);
+  await radio.command(new TextEncoder().encode("m:prep"));
   await radio.command(command(0,0,0));
   await radio.command(new Uint8Array([33]));
-  assert.equal(sent.length,2);
-  assert.equal(sent[1][0],33);
+  assert.equal(sent.length,3);
+  assert.equal(sent[2][0],33);
   radio.active.busy=true;
   await assert.rejects(radio.command(command(1,10,1)));
   radio.active=null;

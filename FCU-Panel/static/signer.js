@@ -5,10 +5,10 @@ function createSigner() {
   const base = {A:0x08010000,B:0x08020000};
   const view = b => new DataView(b.buffer,b.byteOffset,b.byteLength);
   const mac = async (key,bytes) => new Uint8Array(await crypto.subtle.sign('HMAC',key,bytes));
-  let control, update, releases = new Map(), generation = 0;
+  let update, releases = new Map(), generation = 0;
   function clear() {
     generation++;
-    control = update = undefined;
+    update = undefined;
     releases.clear();
   }
   async function load(kind,files) {
@@ -27,37 +27,16 @@ function createSigner() {
       if (current === generation) releases = next;
       return;
     }
-    if (kind === 'controlKey') control = undefined;
-    else if (kind === 'updateKey') update = undefined;
-    else throw Error('Unknown key');
+    if (kind !== 'updateKey') throw Error('Unknown key');
+    update = undefined;
     const file = files[0];
     if (files.length !== 1 || file.size !== 32) throw Error('נדרש מפתח בינארי באורך 32 בתים.');
     const bytes = new Uint8Array(await file.arrayBuffer());
     try {
       if (bytes.length !== 32 || !crypto.subtle) throw Error('Web Crypto unavailable');
-      const key = await crypto.subtle.importKey('raw',bytes,{name:'HMAC',hash:'SHA-256'},false,
-        kind === 'controlKey' ? ['sign'] : ['sign','verify']);
-      if (current === generation) {
-        if (kind === 'controlKey') control = key;
-        else update = key;
-      }
+      const key = await crypto.subtle.importKey('raw',bytes,{name:'HMAC',hash:'SHA-256'},false,['sign','verify']);
+      if (current === generation) update = key;
     } finally { bytes.fill(0); }
-  }
-  async function sign(input) {
-    const key = control;
-    if (!key) throw Error('בחר מפתח שליטה לפני חיבור הבקר.');
-    const body = Uint8Array.from(input);
-    const [op,m,d,seq] = body.subarray(8);
-    const bench = body.length===12 && op===0xd2 && seq<32 &&
-      ((m===0 && d===0 && seq===0) || (m>=1 && m<=4 && d>=5 && d<=35));
-    const rc = body.length===16 && (op===0xf3 || op===0xf5) && m<=1 &&
-      (d!==255 || seq!==255) && body[12]<=100 &&
-      [13,14,15].every(i=>Math.abs(view(body).getInt8(i))<=100) &&
-      (d || seq || !body.subarray(12).some(Boolean));
-    if (!bench && !rc) throw Error('Invalid control frame');
-    const tag = await mac(key,body);
-    if (control !== key) throw Error('Session cleared');
-    return new Uint8Array([...body.subarray(8),...tag.subarray(0,bench?16:12)]);
   }
   async function ota(route,input) {
     const q = Uint8Array.from(input), slot = String.fromCharCode(q[0]);
@@ -88,8 +67,8 @@ function createSigner() {
     if (key!==update || releases.get(dest)!==blob) throw Error('Session cleared');
     return new Uint8Array([...q.subarray(9),...tag.subarray(0,14)]);
   }
-  return {load,sign,ota,clear,get ready(){return !!control;},
-    status:()=>[control?'שליטה טעונה':'ללא מפתח שליטה',update?'מפתח עדכון טעון':'',...releases.keys()].filter(Boolean).join(' · ')};
+  return {load,ota,clear,
+    status:()=>[update?'מפתח עדכון טעון':'',...releases.keys()].filter(Boolean).join(' · ')};
 }
 
 const StaticSigner = createSigner();

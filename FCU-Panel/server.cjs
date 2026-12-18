@@ -1,9 +1,8 @@
 'use strict';
-// The local server signs short bench requests. The browser never gets the key.
+// The local server serves the panel and authenticates OTA updates only.
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
-const {createHmac} = require('node:crypto');
 const files = new Map([
   ['/','text/html'], ['/index.html','text/html'], ['/panel.css','text/css'],
   ['/protocol.js','text/javascript'], ['/board.svg','image/svg+xml'], ['/app.js','text/javascript'],
@@ -15,40 +14,10 @@ const files = new Map([
 const host = '127.0.0.1';
 const port = 8787;
 const address = 'http://' + host + ':' + port + '/';
-const keyPath = path.join(__dirname,'../Firmware/Bench/private/bench.key');
-function sign(req,res,rc=false) {
-  res.setHeader('Cache-Control','no-store');
-  const h=req.headers;
-  if(req.method!=='POST' || ![host+':'+port, 'localhost:'+port].includes(h.host) ||
-      h.origin!=='http://'+h.host || h['sec-fetch-site']!=='same-origin' ||
-      h['content-type']!=='application/octet-stream' || h['content-length']!==(rc?'16':'12'))
-    return res.writeHead(403).end();
-  const parts=[];
-  req.on('data',b=>parts.push(b));
-  req.on('end',()=>{
-    const msg=Buffer.concat(parts);
-    const [op,m,d,seq]=msg.subarray(8);
-    const proof=m===0 && d===0 && seq===0;
-    const validRC=msg.length===16 && (op===0xf3 || op===0xf5) && m<=1 && msg.readUInt16LE(10)<65535 &&
-      msg[12]<=100 && [13,14,15].every(i=>Math.abs(msg.readInt8(i))<=100) &&
-      (msg.readUInt16LE(10)!==0 || msg.readUInt32LE(12)===0);
-    const validBench=msg.length===12 && op===0xd2 && seq<32 && (proof || (m>=1&&m<=4&&d>=5&&d<=35));
-    if(rc?!validRC:!validBench)
-      return res.writeHead(400).end();
-    fs.readFile(keyPath,(err,key)=>{
-      if(err || key.length!==32) return res.writeHead(503).end();
-      const tag=createHmac('sha256',key).update(msg).digest().subarray(0,rc?12:16);
-      key.fill(0);
-      res.writeHead(200,{'Content-Type':'application/octet-stream','X-Content-Type-Options':'nosniff'}).end(tag);
-    });
-  });
-}
 const server = http.createServer((req,res) => {
   const route = req.url.split('?')[0];
   if(route==='/ota/package' || route==='/ota/gate')
     return require('./update.cjs').serve(req,res,route,[host+':'+port,'localhost:'+port]);
-  if(route==='/bench/sign') return sign(req,res);
-  if(route==='/remote/sign') return sign(req,res,true);
   if (!['GET','HEAD'].includes(req.method) || !files.has(route) ||
       ![host+':'+port, 'localhost:'+port].includes(req.headers.host)) {
     res.writeHead(404).end(); return;
