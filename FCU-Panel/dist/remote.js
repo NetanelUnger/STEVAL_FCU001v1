@@ -354,7 +354,7 @@ const Remote = (() => {
       $('rcSport').disabled=!switching || (!radio.active?.ota && !local);
       $('rcNormal').setAttribute('aria-pressed',String(!sport));
       $('rcSport').setAttribute('aria-pressed',String(sport));
-      set('rcPowerInfo',sport?'בסיס PWM עד 84% · הטיה עד 20°':'בסיס PWM עד 80% · הטיה עד 15°');
+      set('rcPowerInfo',sport?'בסיס PWM עד 84% · בקושחה החדשה 22° קדימה ולצדדים, 23° אחורה':'בסיס PWM עד 80% · הטיה עד 15°');
       renderMix(t);
       arm.disabled=!enabled();
       $('rcStop').disabled=!quiet || changing || phase==='stop';
