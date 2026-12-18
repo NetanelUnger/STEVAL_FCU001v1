@@ -8,7 +8,7 @@
 #define OTA_MAGIC 0x31554346u /* FCU1 */
 #define ATTEMPT 0x1357a13bu
 #define GOOD 0x3c52b4c2u
-#define OUTPUT_KEY ((const uint8_t *)0x08003f00u)
+/* Keep the original FCU1 address for compatibility with installed loaders. */
 #define UPDATE_KEY ((const uint8_t *)0x08003f20u)
 typedef struct {
     uint32_t magic,base,build,length;

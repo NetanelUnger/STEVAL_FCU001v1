@@ -8,7 +8,6 @@ import shutil
 import struct
 import subprocess
 import tempfile
-import secrets
 import sys
 
 HERE = Path(__file__).resolve().parent
@@ -52,22 +51,12 @@ for sub in components[1:]:
         if path.stem.lower().endswith(("_driver","_driver_hl","spbtle_rf")):
             sources.append(path)
 
-def setup_controls(root):
+def ota_tls():
     # Use the SHA-256 implementation from the local STM32CubeF4 package.
     base = Path(os.environ.get("FCU_MBEDTLS", str(Path.home()/
         "STM32Cube/Repository/STM32Cube_FW_F4_V1.28.3/Middlewares/Third_Party/mbedTLS")))
     if not (base/"library/sha256.c").is_file():
         raise SystemExit("Set FCU_MBEDTLS to the STM32CubeF4 mbedTLS 2.x folder.")
-    keyfile = HERE/"private"/"bench.key"
-    keyfile.parent.mkdir(parents=True,exist_ok=True)
-    if not keyfile.exists():
-        with keyfile.open("xb") as f:
-            f.write(secrets.token_bytes(32))
-    key = keyfile.read_bytes()
-    if len(key)!=32:
-        raise SystemExit("Invalid local key file.")
-    (root/"bench_key.h").write_text("static const uint8_t bench_key[32]={"+
-        ",".join(map(str,key))+"};\n",encoding="ascii")
     return base
 
 def main(controls=False,remote=False,slot=None):
@@ -90,17 +79,16 @@ def main(controls=False,remote=False,slot=None):
         root = Path(temp)
         inputs = list(sources)
         if controls:
-            tls = setup_controls(root)
-            flags += ["-DBENCH_CONTROLS", "-I"+str(root), "-I"+str(tls/"include")]
-            inputs += [HERE/"bench_controls.c",tls/"library/sha256.c",tls/"library/platform_util.c"]
+            flags += ["-DBENCH_CONTROLS"]
+            inputs += [HERE/"bench_controls.c"]
         if remote:
             flags += ["-DRC_MODE"]
             inputs += [HERE/"remote.c"]
         if slot:
             flags += ["-DOTA_MODE",f"-DAPP_SLOT=0x{slot:08x}u","-I"+str(HERE)]
-            # Neither control nor update key may be embedded in a wireless package.
-            (root/"bench_key.h").write_text('#include "ota.h"\n#define bench_key OUTPUT_KEY\n',encoding="ascii")
-            inputs += [HERE/"ota.c",HERE/"ota_auth.c"]
+            tls = ota_tls()
+            flags += ["-I"+str(tls/"include")]
+            inputs += [HERE/"ota.c",HERE/"ota_auth.c",tls/"library/sha256.c",tls/"library/platform_util.c"]
             system=next(s for s in inputs if s.name=="system_stm32f4xx.c")
             code=system.read_text(encoding="latin-1")
             code,count=re.subn(r"(?m)^#define VECT_TAB_OFFSET\s+0x00\b",
@@ -157,11 +145,11 @@ def main(controls=False,remote=False,slot=None):
             assert re.search(r" T "+sym+"$",symbols,re.M), sym
         assert (" T bench_tick" in symbols) == controls
         assert (" T bench_command" in symbols) == controls
-        assert (b"DRNTEST 2.0 / V1" in data) == (controls and not remote)
-        assert (b"DRNTEST 3.0 / V1" in data) == (remote and not slot)
-        assert (b"DRNTEST 3.1 / V1" in data) == bool(slot)
+        assert (b"DRNTEST 2.0 / V2" in data) == (controls and not remote)
+        assert (b"DRNTEST 3.0 / V2" in data) == (remote and not slot)
+        assert (b"DRNTEST 3.1 / V2" in data) == bool(slot)
         if slot:
-            assert len(data)<=0xff00 and (HERE/"private"/"bench.key").read_bytes() not in data
+            assert len(data)<=0xff00
         assert (" T rc_tick" in symbols) == remote
         if controls:
             assert len(data) <= 65536

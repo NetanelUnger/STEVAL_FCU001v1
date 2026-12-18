@@ -14,14 +14,14 @@ def package(image,base,version,key):
     meta=struct.pack("<4sIII",b'FCU1',base,version,len(data))
     return meta+hmac.digest(key,meta+data,"sha256")+data
 
-def loader(keys):
+def loader(key):
     gcc=b.compiler()
     with tempfile.TemporaryDirectory(prefix="fcu-boot-") as tmp:
         d=Path(tmp)
-        tls=b.setup_controls(d)
+        tls=b.ota_tls()
         (d/"ota_keys.h").write_text(
-            'const unsigned char wired_keys[64] __attribute__((used,section(".keys")))={'+
-            ','.join(map(str,keys))+'};\n',encoding="ascii")
+            'const unsigned char wired_key[32] __attribute__((used,section(".keys")))={'+
+            ','.join(map(str,key))+'};\n',encoding="ascii")
         elf=d/"boot.elf"
         cmd=[gcc,*b.CPU,'-std=gnu11','-Os','-DSTM32F401xC','-ffreestanding','-fdata-sections',
             '-ffunction-sections','-fno-strict-aliasing','--specs=nano.specs','-nostartfiles',
@@ -35,7 +35,7 @@ def loader(keys):
         blob=binary.read_bytes()
         sp,pc=struct.unpack_from("<II",blob)
         assert sp==0x20010000 and 0x08000041<=pc<0x08003f00 and pc%2
-        assert len(blob)==0x3f40 and blob[-64:]==keys
+        assert len(blob)==0x3f40 and blob[0x3f00:]==b'\xff'*32+key
         print(f'Bootstrap entry 0x{pc:08x}, reserved sector 0')
         return blob
 
@@ -53,22 +53,21 @@ def main():
     if not 0<args.version<0xffffffff or (args.initial and args.version!=1):
         parser.error("Use version 1 for installation, then increase with each update")
     signing=PRIVATE/'ota.key'
-    if not (PRIVATE/'bench.key').is_file():raise SystemExit("Missing local bench key")
     if args.initial and not signing.exists():
+        PRIVATE.mkdir(exist_ok=True)
         with signing.open('xb') as f:f.write(os.urandom(32))
     if not signing.exists():raise SystemExit("Missing OTA key. Restore the original key.")
     key=signing.read_bytes()
-    controls=(PRIVATE/'bench.key').read_bytes()
-    assert len(controls)==len(key)==32 and key!=controls
+    if len(key)!=32 or len(set(key))<2:raise SystemExit("Invalid OTA key")
     OUT.mkdir(exist_ok=True,parents=True)
     if args.initial:
-        boot=loader(controls+key)
+        boot=loader(key)
         save(OUT/"wired_boot.bin",boot)
     results={}
     for letter,base in [('A',A),('B',B)]:
         data=b.main(remote=True,slot=base)
         blob=package(data,base,args.version,key)
-        assert key not in blob and controls not in blob
+        assert key not in blob
         results[letter]=blob
     if args.initial:
         first=results["A"]

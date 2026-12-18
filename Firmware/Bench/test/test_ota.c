@@ -83,7 +83,7 @@ int main(void){
     DATA(TARGET)[200]^=1;
     assert(select_slot(&pending)==APP_SLOT && !pending);
     FOOTER(APP_SLOT)->confirmed=UINT32_MAX;ota_init();
-    assert(ota_trial());say("rc:on");check("U:TRIAL");say("key?");check("U:TRIAL");
+    assert(ota_trial());say("rc:on");check("U:TRIAL");say("m:prep");check("U:TRIAL");
     ota_poll(120000);assert(reset==2 && feed_count);
     ticks=200;say("ota:key");ota_command(commit,20);check("U:OK");
     assert(FOOTER(APP_SLOT)->confirmed==GOOD && !ota_trial());

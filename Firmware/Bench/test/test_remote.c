@@ -27,7 +27,7 @@ int rc_sensor(int16_t *a,int16_t *g){
     memcpy(a,accel,sizeof accel);memcpy(g,rates,sizeof rates);
     bench_align(a);bench_align(g);return good_sample;
 }
-static uint8_t cases[25][20];
+static uint8_t cases[25][8];
 static void advance(int n){
     for(int i=0;i<n;i++){
         timer.CR1&=~TIM_CR1_CEN;
@@ -40,10 +40,10 @@ static void stopped(void){
     assert(mode<2 && !timer.CCER && !(timer.CR1&TIM_CR1_CEN));
 }
 static void command(const char *s){assert(rc_command((const uint8_t*)s,strlen(s)));}
-static void packet(int which){assert(rc_command(cases[which],20));}
+static void packet(int which){assert(rc_command(cases[which],sizeof cases[which]));}
 static void prepare(void){
     command("rc:on");assert(!strcmp(response,"R:QUIET"));
-    advance(750);command("rc:key");assert(!strcmp(response,"R:K0102030405060708"));
+    advance(750);command("rc:prep");assert(!strcmp(response,"R:READY"));
 }
 static void spinning(void){
     prepare();packet(0);assert(!strcmp(response,"R:ARMED"));assert(!timer.CCER);
@@ -91,7 +91,7 @@ static int roll_diff(void){return (int)demand[2]+demand[3]-demand[0]-demand[1];}
 static int pitch_diff(void){return (int)demand[0]+demand[3]-demand[1]-demand[2];}
 static void test_arm_level(void){
     /* Arm from a different resting position each time. The gyro bias and
-     * the level are frozen together on the signed neutral packet. */
+     * the level are frozen together on the neutral packet. */
     for(int sport=0;sport<=1;sport++)for(int sign=-1;sign<=1;sign+=2){
         accel[0]=sign*55;accel[1]=sign*75;rates[0]=19;rates[1]=-3;
         prepare();packet(sport?18:3);assert(mode==PRACTICE);
@@ -105,7 +105,7 @@ static void test_arm_level(void){
         accel[1]=0;held_controls(0,0,1200);
         assert(pitch_diff()*sign<-50 && horizon[0]==saved);
         command("!");stopped();assert(!horizon[0] && !horizon[1]);
-        advance(730);command("rc:key");packet(sport?18:3);
+        advance(730);command("rc:prep");packet(sport?18:3);
         assert(mode==PRACTICE && !horizon[0] && horizon[1]*sign<-3);
         held_controls(0,0,400);assert(abs(pitch_diff())<=4 && abs(roll_diff())<=4);
         rc_reset();
@@ -121,13 +121,13 @@ static void test_arm_level(void){
     }
     /* A small change during a long wait does not leave an exponential tail. */
     command("rc:on");advance(3000);accel[1]=20;rates[0]=10;advance(705);
-    command("rc:key");packet(3);assert(mode==PRACTICE);
+    command("rc:prep");packet(3);assert(mode==PRACTICE);
     assert(fabsf(horizon[0]-1.15f)<.01f && fabsf(bias[0]-1)<.001f);
     rc_reset();accel[1]=rates[0]=0;
     /* Slow drift passes the per-sample gate, but not the full-window check. */
     command("rc:on");advance(800);
     for(int i=0;i<140;i++){accel[1]=i/4;advance(5);}
-    assert(still==STILL_SAMPLES);command("rc:key");packet(0);
+    assert(still==STILL_SAMPLES);command("rc:prep");packet(0);
     stopped();assert(!strcmp(response,"R:LEVEL") && !horizon[0]);accel[1]=0;
     /* Motion or stale data near the arm packet invalidates readiness. */
     prepare();rates[0]=100;advance(5);rates[0]=0;advance(400);packet(3);
@@ -255,6 +255,24 @@ static void test_right_stick(void){
         assert(tilt_lead(i,0,-20,.005f)==0);
     }
 }
+static void test_direction_targets(void){
+    for(int sport=0;sport<=1;sport++){
+        prepare();packet(sport?18:3);held_controls(0,0,600);
+        for(int a=25;a<=100;a*=2){
+            float forward=a*(sport?.22f:.15f),back=a*(sport?.23f:.15f);
+            held_controls(a,a,100);
+            assert(fabsf(last_setpoint[0]+forward)<.001f && fabsf(last_setpoint[1]-forward)<.001f);
+            assert(roll_diff()>0 && pitch_diff()>0);
+            held_controls(-a,-a,100);
+            assert(fabsf(last_setpoint[0]-back)<.001f && fabsf(last_setpoint[1]+forward)<.001f);
+            assert(roll_diff()<0 && pitch_diff()<0);
+            held_controls(0,0,100);
+            assert(!pitch_diff() && !roll_diff());
+        }
+        rc_reset();
+    }
+    puts("PASS normal 15 degrees, sport 22 degrees with 23 backward, reversal and center");
+}
 static void test_sport(void){
     float m[4];
     prepare();packet(24);stopped();assert(!strcmp(response,"R:ZERO"));
@@ -277,8 +295,9 @@ static void test_sport(void){
     advance(240);stopped();assert(!strcmp(response,"R:LINK"));
     prepare();packet(20);packet(21);supply=790;advance(41);stopped();supply=950;
     assert(!strcmp(response,"R:BAT"));
-    prepare();cases[20][0]=0xf3;packet(20);stopped();assert(!strcmp(response,"R:AUTH"));
-    puts("PASS normal/sport curves, isolated practice, profile lock, power cut and signed choice");
+    prepare();cases[20][0]=0xf1;packet(20);stopped();assert(!strcmp(response,"R:REJECT"));
+    cases[20][0]=0xf5;
+    puts("PASS normal/sport curves, isolated practice, profile lock, power cut and invalid profile");
 }
 int main(void){
     _setmode(_fileno(stdin),_O_BINARY);
@@ -289,6 +308,7 @@ int main(void){
     test_mount();
     test_trip();
     test_right_stick();
+    test_direction_targets();
     test_sport();
     prepare();packet(2);stopped();assert(!strcmp(response,"R:ZERO"));
     prepare();advance(1201);packet(0);stopped();assert(!strcmp(response,"R:ZERO"));
@@ -307,7 +327,7 @@ int main(void){
     for(int i=0;i<150;i++){frame_at=ms;advance(199);assert(mode==DRIVE && !timer.CCER);}
     frame_at=ms;advance(150+LOOP_MS);stopped();assert(!strcmp(response,"R:IDLE"));
     spinning();advance(139);assert(mode==DRIVE);advance(1);stopped();assert(!strcmp(response,"R:LINK"));
-    spinning();packet(1);stopped();assert(!strcmp(response,"R:AUTH"));
+    spinning();packet(1);stopped();assert(!strcmp(response,"R:SEQ"));
     spinning();good_sample=0;advance(21);stopped();assert(!strcmp(response,"R:IMU"));good_sample=1;
     spinning();supply=790;advance(41);stopped();assert(!strcmp(response,"R:BAT"));supply=950;
     spinning();rates[0]=6500;advance(6);stopped();assert(!strcmp(response,"R:TILT"));rates[0]=0;
@@ -329,7 +349,17 @@ int main(void){
     packet(8);advance(80);assert(timer.CCR2<timer.CCR1 && timer.CCR4<timer.CCR3);
     advance(5);rc_tick(ms+IMU_MS);assert(!timer.CCER);rc_reset();
     ms=UINT32_MAX-820;spinning();advance(150);stopped();
-    prepare();cases[0][13]^=8;packet(0);stopped();assert(!strcmp(response,"R:AUTH"));
-    puts("PASS RC signed modes, dry-run isolation, zero throttle, axis mixing, failsafes and timer wrap");
+    uint8_t legacy[20]={0xf3,1};
+    prepare();assert(rc_command(legacy,sizeof legacy));stopped();
+    command("rc:on");advance(800);packet(0);stopped();assert(!strcmp(response,"R:ZERO"));
+    for(int sport=0;sport<=1;sport++){
+        prepare();packet(sport?20:0);packet(sport?21:1);advance(110);assert(timer.CCER==0x1111);
+        rc_reset();bench_link_reset();stopped();
+        assert(!rc_quiet() && !expected && !prepared_rc);
+        for(int i=0;i<4;i++)assert(!demand[i]);
+        assert(!rc_command(cases[1],sizeof cases[1]));
+        command("rc:on");advance(750);packet(sport?21:1);stopped();
+    }
+    puts("PASS RC keyless modes, four-channel disconnect, dry-run isolation, zero throttle, axis mixing, failsafes and timer wrap");
     return 0;
 }

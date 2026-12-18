@@ -86,11 +86,11 @@ static void answer(const uint8_t *data, size_t n)
 #endif
 	if (n == 9 && !memcmp(data, "versionFw", 9)) {
 #ifdef CONFIG_FCU_OTA
-		strcpy(text, ota_trial() ? NAME " 3.1 / T1" : NAME " 3.1 / V1");
+		strcpy(text, ota_trial() ? NAME " 3.1 / T2" : NAME " 3.1 / V2");
 #elif defined(CONFIG_FCU_REMOTE)
-		strcpy(text, NAME " 3.0 / V1");
+		strcpy(text, NAME " 3.0 / V2");
 #elif defined(CONFIG_FCU_BENCH)
-		strcpy(text, NAME " 2.0 / V1");
+		strcpy(text, NAME " 2.0 / V2");
 #else
 		strcpy(text, NAME " 1.1 / V1");
 #endif

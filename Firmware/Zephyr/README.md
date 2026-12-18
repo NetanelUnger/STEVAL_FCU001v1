@@ -19,7 +19,7 @@
 
 - נבדק עם Zephyr v4.5.0, SDK 1.0.1, כלי GNU ל־Arm, west 1.5.0, CMake, Ninja ו־Python 3.13. נדרשים המודולים של STM32 ו־CMSIS. לסימולציה נדרש גם QEMU ל־Arm. ראו [הגדרת הלוח ב־Zephyr](https://docs.zephyrproject.org/latest/boards/st/steval_fcu001v1/doc/index.html).
 - אתחלו את התלות הקיימת ב־ST עם `git -c core.longpaths=true submodule update --init`. הבנייה משתמשת במקודדי BlueNRG מ־`Official release - 170120`. [רישיון ST](../ST_Drone_FCU_F401/LICENSE).
-- לפרופילי בקרה ו־OTA משמש קוד SHA-256 של mbedTLS 2.x כמו ב־Bench. ברירת המחדל ב־Windows היא `%USERPROFILE%\STM32Cube\Repository\STM32Cube_FW_F4_V1.28.3\Middlewares\Third_Party\mbedTLS`. במיקום אחר הגדירו `FCU_MBEDTLS` לתיקייה שמכילה את `include` ואת `library`.
+- לפרופילי OTA משמש קוד SHA-256 של mbedTLS 2.x כמו ב־Bench. ברירת המחדל ב־Windows היא `%USERPROFILE%\STM32Cube\Repository\STM32Cube_FW_F4_V1.28.3\Middlewares\Third_Party\mbedTLS`. במיקום אחר הגדירו `FCU_MBEDTLS` לתיקייה שמכילה את `include` ואת `library`.
 - אפשר לבנות ישירות מתוך תיקייה זו עם `west build -b steval_fcu001v1 -d build/telemetry .`. הפקודה `fcu.cmd build` מוסיפה בדיקות של הכתובות, הסמלים ותאימות ה־BIN, ה־HEX וה־ELF.
 
 ## חיבור ST-LINK בהמשך
@@ -68,12 +68,12 @@ continue
 | ארגומנט של `build` | גרסה | יכולות |
 | --- | --- | --- |
 | `telemetry` | 1.1 | חיישנים, סוללה, RSSI ואבחון. TIM4 אינו מופעל |
-| `bench` | 2.0 | גם כיול, תצוגת PID ובדיקת ערוץ בודד בחתימה |
+| `bench` | 2.0 | גם כיול, תצוגת PID ובדיקת ערוץ בודד ללא מפתח |
 | `remote` | 3.0 | גם תרגול, שלט רגיל וספורט, ייצוב, ייחוס אופק ודוח עצירה |
 | `ota` | 3.1 | שתי בניות נפרדות A ו־B עם בקרה מלאה ועדכוני FCU1 |
 | `all` | כל הגרסאות | כל חמשת קובצי היעד ובדיקות הקישור |
 
-המפתחות נמצאים ב־`Firmware/Zephyr/private/` ומיועדים ללוח החדש בלבד. **שמרו גיבוי פרטי של המפתחות ושל התקנת ה־SWD.** אם חסר מפתח ללוח קיים יש לשחזר את המקור. אין להחליף את הקבצים ב־`Bench/private`. אפשר להוסיף `private/mount.h` ייעודי לפי [הדוגמה](../Bench/mount.example.h) ולבנות מחדש עם `--pristine`.
+ב־V2 כל מי שמתחבר ב־Bluetooth יכול לשלוח פקודות מנוע ללא מפתח. בפרופיל ספורט יעד ההטיה הוא עד 22° קדימה ולצדדים ועד 23° אחורה. ברגיל היעד נשאר 15°. מפתח העדכון ב־`Firmware/Zephyr/private/ota.key` מיועד ללוח החדש בלבד. **שמרו גיבוי פרטי של מפתח העדכון ושל התקנת ה־SWD.** אם חסר מפתח ללוח קיים יש לשחזר את המקור. אין להחליף את הקבצים ב־`Bench/private`. אפשר להוסיף `private/mount.h` ייעודי לפי [הדוגמה](../Bench/mount.example.h) ולבנות מחדש עם `--pristine`.
 
 רק בהקמה חדשה ללא מפתחות הריצו פעם אחת `.\Firmware\Zephyr\fcu.cmd init-keys`. הפקודה מסרבת לדרוס מפתחות. לבנייה ובדיקות מקומיות נוספות הריצו את הפקודות הבאות. שתי בדיקות ה־Python דורשות Developer PowerShell עם MSVC. בדיקת ה־OTA משתמשת גם ב־Node.js.
 
@@ -83,7 +83,7 @@ python -B Firmware/Bench/test/run.py
 python -B Firmware/Zephyr/tests/test_ota.py
 ```
 
-ממשק ה־BLE נשאר תואם ל[מפרט הפאנל](../../FCU-Panel/BLE.md). השרת הרגיל של `START_FCU.cmd` חותם במפתחות של Bench. לבקר החדש אפשר להריץ מקומית את הפאנל הסטטי, לבחור בו את מפתחות Zephyr המתאימים לפני החיבור ולבחור את חבילות העדכון בזמן הצורך. הגישו רק את תיקיית האתר. אין להגיש את תיקיות הקושחה או המפתחות.
+ממשק ה־BLE נשאר תואם ל[מפרט הפאנל](../../FCU-Panel/BLE.md). השרת הרגיל של `START_FCU.cmd` חותם על בקשות OTA במפתח של Bench. לבקר החדש אפשר להריץ מקומית את הפאנל הסטטי, לבחור בו את מפתח העדכון של Zephyr לפני החיבור ולבחור את חבילות העדכון בזמן הצורך. הגישו רק את תיקיית האתר. אין להגיש את תיקיות הקושחה או המפתחות.
 
 ```powershell
 npm --prefix FCU-Panel run build
@@ -100,11 +100,11 @@ python -m http.server 8788 --bind 127.0.0.1 --directory FCU-Panel/build
 .\Firmware\Zephyr\fcu.cmd package --version 1 --initial
 ```
 
-ב־`out/ota/v1/` נוצרים קובץ התקנה אחד `install.hex`, שני קובצי גיבוי קוויים, שתי חבילות חתומות ורשימת SHA-256. קובץ ההתקנה ו־`wired_boot.bin` מכילים מפתחות. גם קובצי הבנייה של `bench` ו־`remote` מכילים את מפתח השליטה. אין לשתף אותם או להעלות אותם ל־Git.
+ב־`out/ota/v1/` נוצרים קובץ התקנה אחד `install.hex`, שני קובצי גיבוי קוויים, שתי חבילות חתומות ורשימת SHA-256. קובץ ההתקנה ו־`wired_boot.bin` מכילים את מפתח העדכון. אין לשתף אותם או להעלות אותם ל־Git.
 
 | אזור | כתובת | שימוש |
 | --- | --- | --- |
-| סקטור 0 | `0x08000000` | מנהל האתחול המקורי של FCU1 ומפתחות |
+| סקטור 0 | `0x08000000` | מנהל האתחול המקורי של FCU1 ומפתח עדכון |
 | סקטורים 1 עד 3 | `0x08004000` | ללא נתונים בקובץ ההתקנה |
 | סקטור 4 | `0x08010000` | Zephyr A עם אישור ההתקנה הראשונית |
 | סקטור 5 | `0x08020000` | Zephyr B. בעת עדכון נמחק כל הסקטור של 128 KiB |

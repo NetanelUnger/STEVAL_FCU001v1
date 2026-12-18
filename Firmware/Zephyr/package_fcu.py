@@ -28,12 +28,12 @@ def slot_image(profile):
     return struct.pack("<I", RESET_SP) + image[4:]
 
 
-def signed(profile, version, keys):
+def signed(profile, version, key):
     base = SLOTS[profile]
     require(0 < version < 0xffffffff, "Version out of range")
-    blob = sign_image(slot_image(profile), base, version, keys[1])
-    require(all(key not in blob for key in keys), "Unexpected key in OTA payload")
-    require(hmac.compare_digest(hmac.digest(keys[1], blob[:16] + blob[48:], "sha256"),
+    blob = sign_image(slot_image(profile), base, version, key)
+    require(key not in blob, "Unexpected key in OTA payload")
+    require(hmac.compare_digest(hmac.digest(key, blob[:16] + blob[48:], "sha256"),
                                 blob[16:48]), "Invalid FCU1 signature")
     return blob
 
@@ -67,14 +67,14 @@ def tls_dir():
     return Path(os.environ.get("FCU_MBEDTLS", default))
 
 
-def boot_block(keys):
+def boot_block(key):
     # Keep the sector-0 selector freestanding. It executes before Zephyr and
     # must be able to reject a corrupt kernel without using that kernel.
     with tempfile.TemporaryDirectory(prefix="fcu1-loader-") as directory:
         tmp = Path(directory)
         (tmp / "ota_keys.h").write_text(
-            'const unsigned char wired_keys[64] __attribute__((used,section(".keys")))={'
-            + ",".join(map(str, keys)) + "};\n", encoding="ascii")
+            'const unsigned char wired_key[32] __attribute__((used,section(".keys")))={'
+            + ",".join(map(str, key)) + "};\n", encoding="ascii")
         inc = [tmp, tls_dir() / "include", CMSIS / "Include",
                CMSIS / "Device/ST/STM32F4xx/Include"]
         elf = tmp / "loader.elf"
@@ -90,7 +90,7 @@ def boot_block(keys):
         data = binary.read_bytes()
     sp, pc = struct.unpack_from("<II", data)
     require(sp == RESET_SP and 0x08000041 <= pc < 0x08003f00 and pc & 1, "Loader vectors")
-    require(len(data) == 0x3f40 and data[0x3f00:] == keys, "Loader key layout")
+    require(len(data) == 0x3f40 and data[0x3f00:] == b"\xff" * 32 + key, "Loader key layout")
     return data
 
 
@@ -99,12 +99,11 @@ def package(version, initial):
             "Use --initial --version 1 for a new board, then increase the version for each release")
     destination = ROOT / "out" / "ota" / f"v{version}"
     require(not destination.exists(), f"Refusing to replace {destination}")
-    keys = read_key("bench.key"), read_key("ota.key")
-    require(keys[0] != keys[1], "Control and OTA keys must differ")
-    files = {f"{name}.fcu": signed(name, version, keys) for name in SLOTS}
+    key = read_key()
+    files = {f"{name}.fcu": signed(name, version, key) for name in SLOTS}
     if initial:
         files["wired_A.bin"] = wired_slot(files["A.fcu"])
-        files["wired_boot.bin"] = boot_block(b"".join(keys))
+        files["wired_boot.bin"] = boot_block(key)
         files["install.hex"] = installation_hex(files["wired_boot.bin"], files["wired_A.bin"])
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=destination.parent) as directory:

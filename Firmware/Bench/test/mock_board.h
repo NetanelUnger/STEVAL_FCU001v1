@@ -15,4 +15,3 @@ static struct {
 #define __set_PRIMASK(v) ((void)(v))
 static uint32_t ms=2000;
 #define HAL_GetTick() ms
-static int hci_le_rand(uint8_t *b) { for(int i=0;i<8;i++) b[i]=(uint8_t)(i+1); return 0; }

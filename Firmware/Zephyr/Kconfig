@@ -8,13 +8,13 @@ config FCU_TELEMETRY
 	bool "1.1 telemetry, GPIO gates locked low"
 
 config FCU_BENCH
-	bool "2.0 authenticated single-channel bench test"
+	bool "2.0 single-channel bench test"
 
 config FCU_REMOTE
-	bool "3.0 signed RC including practice and bench controls"
+	bool "3.0 RC including practice and bench controls"
 
 config FCU_OTA
-	bool "3.1 signed RC, bench controls and FCU1 A/B updates"
+	bool "3.1 RC, bench controls and FCU1 A/B updates"
 	select USE_STM32_HAL_FLASH
 	select USE_STM32_HAL_FLASH_EX
 

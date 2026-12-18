@@ -1,5 +1,5 @@
-/* Keyed SHA-256 with disjoint image, command and motor domains.
- * Only the initial wired installation carries the keys. */
+/* The FCU1 update key authenticates images and update commands.
+ * Only the initial wired installation carries this key. */
 #include "ota.h"
 #include <string.h>
 #include "mbedtls/sha256.h"

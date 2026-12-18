@@ -1,5 +1,4 @@
 """Exercise the real Zephyr images in Bench's offline C receiver (Developer PowerShell)."""
-import hashlib
 import hmac
 from pathlib import Path
 import struct
@@ -50,8 +49,7 @@ def main():
                 payload[300] ^= 1;
                 require('node:assert').throws(test);
             """, blob, target], cwd=CORE.parents[1] / "FCU-Panel", check=True)
-        control = hashlib.sha256(b"control mock").digest()
-        loader = boot_block(control + MOCK)
+        loader = boot_block(MOCK)
         sparse = installation_hex(loader, wired_slot(sign_image(images["A"], SLOTS["A"], 1, MOCK)))
         require(sparse.startswith(b":020000040800F2"), "Incorrect SWD address")
         require(b":020000040801F1" in sparse and b":020000040802F0" not in sparse,

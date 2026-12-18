@@ -9,24 +9,23 @@
 #include "mock_board.h"
 #else
 #include "stm32f4xx_hal.h"
-#include "hci.h"
 #endif
 
 enum { OFF, LISTEN, PRACTICE, DRIVE };
 enum { NORMAL_FRAME=0xf3, SPORT_FRAME=0xf5 };
 /* microseconds per 1 ms tick, maximum rise in us/s, tilt in deg/stick unit */
-typedef struct { unsigned limit, rise; float tilt; } RcProfile;
-static const RcProfile normal_profile={850,900,.15f};
-static const RcProfile sport_profile={880,1500,.20f};
+typedef struct { unsigned limit, rise; float tilt, backward; } RcProfile;
+static const RcProfile normal_profile={850,900,.15f,.15f};
+static const RcProfile sport_profile={880,1500,.22f,.23f};
 static const RcProfile *profile=&normal_profile;
 enum { CMD_MS=250, LOOP_MS=5, IMU_MS=20, VOLT_MS=100, ZERO_MS=30000, STILL_SAMPLES=140, MIX_MS=150 };
 enum { HEALTHY, LINK, SENSOR, POWER, TIPPED, IDLE };
 static volatile uint8_t mode, fault;
 static volatile uint32_t frame_at, imu_at, voltage_at;
 static volatile uint16_t demand[4];
-static uint8_t nonce[8],has_nonce;
+static uint8_t prepared_rc;
 static uint16_t expected;
-static uint32_t key_at,zero_at,mix_at;
+static uint32_t prepared_rc_at,zero_at,mix_at;
 static uint32_t trip_at;
 static uint8_t trip[20];
 static int16_t trim[6];
@@ -61,7 +60,7 @@ static void stop_rc(uint8_t next) {
     uint32_t saved=__get_PRIMASK();__disable_irq();
     mode=next;fault=HEALTHY;cut();
     __set_PRIMASK(saved);
-    has_nonce=0;expected=0;still=level=0;
+    prepared_rc=0;expected=0;still=level=0;
     memset(horizon,0,sizeof horizon);
     profile=&normal_profile;
     memset(input,0,sizeof input);memset(bias,0,sizeof bias);
@@ -87,19 +86,12 @@ void rc_tick(uint32_t now) {
     TIM4->CR1=TIM_CR1_OPM|TIM_CR1_CEN;
 }
 
-static void challenge_rc(void) {
+static void prepare_rc(void) {
     if(mode!=LISTEN) {reject("R:SAFE");return;}
-    has_nonce=0;
-    if(hci_le_rand(nonce)!=0){reject("R:KEY");return;}
-    char r[20]="R:K";
-    const char digits[]="0123456789abcdef";
-    uint8_t any=0;
-    for(unsigned i=0;i<8;i++){
-        any|=nonce[i];
-        r[3+2*i]=digits[nonce[i]>>4];r[4+2*i]=digits[nonce[i]&15];
-    }
-    if(!any){reject("R:KEY");return;}
-    key_at=HAL_GetTick();has_nonce=1;expected=0;rc_reply(r);
+    prepared_rc_at=HAL_GetTick();
+    prepared_rc=1;
+    expected=0;
+    rc_reply("R:READY");
 }
 
 /* Retain the last 140 consecutive stationary samples. A moving average
@@ -118,7 +110,7 @@ static void observe_rest(const float measured[2],const int16_t g[3]) {
     for(int i=0;i<3;i++)bias[i]=.1f*sums[i+2]/still;
 }
 
-/* Reject gradual movement too. This scan runs only for the first signed
+/* Reject gradual movement too. This scan runs only for the first
  * neutral packet, with the outputs still disabled. */
 static int steady_window(void) {
     if(still!=STILL_SAMPLES)return 0;
@@ -136,8 +128,8 @@ static int steady_window(void) {
 
 static void accept(const uint8_t *p) {
     unsigned seq=p[2]|(p[3]<<8);
-    if(!has_nonce || seq!=expected || seq>=65535 || p[1]>1 || !verify_packet(nonce,p,8)){
-        reject("R:AUTH");return;
+    if(seq!=expected || seq>=65535 || p[1]>1){
+        reject("R:SEQ");return;
     }
     int next[4]={p[4],(int8_t)p[5],(int8_t)p[6],(int8_t)p[7]};
     for(int i=0;i<4;i++) if(next[i]<-100 || next[i]>100){reject("R:RANGE");return;}
@@ -145,14 +137,14 @@ static void accept(const uint8_t *p) {
     uint8_t target=p[1]?DRIVE:PRACTICE;
     const RcProfile *requested=p[0]==SPORT_FRAME?&sport_profile:&normal_profile;
     if(!seq){
-        if(mode!=LISTEN || now-key_at>=1200 || (p[4]|p[5]|p[6]|p[7])) {reject("R:ZERO");return;}
+        if(mode!=LISTEN || !prepared_rc || now-prepared_rc_at>=1200 || (p[4]|p[5]|p[6]|p[7])) {reject("R:ZERO");return;}
         if(now-imu_at>=IMU_MS){reject("R:IMU");return;}
         if(!steady_window() || (target==DRIVE && level<STILL_SAMPLES)){reject("R:LEVEL");return;}
         if(voltage<870 || voltage>1000 || now-voltage_at>=VOLT_MS){reject("R:BAT");return;}
         /* Once per arm, including practice. A later zero-throttle packet
          * resets the PID history, never this reference. */
         memcpy(horizon,angle,sizeof horizon);
-        profile=requested;trip[0]=0;
+        prepared_rc=0;profile=requested;trip[0]=0;
         zero_at=mix_at=now;
     } else if(mode!=target || profile!=requested || now-frame_at>=CMD_MS || fault){reject("R:LINK");return;}
     uint32_t mask=__get_PRIMASK();__disable_irq();
@@ -181,8 +173,8 @@ uint8_t rc_command(const uint8_t *p,size_t n) {
     }
     if(!rc_quiet())return 0;
     if(n==1 && p[0]=='!') reject("R:SAFE");
-    else if(n==6 && !memcmp(p,"rc:key",6)) challenge_rc();
-    else if(n==20 && (p[0]==NORMAL_FRAME || p[0]==SPORT_FRAME)) accept(p);
+    else if(n==7 && !memcmp(p,"rc:prep",7)) prepare_rc();
+    else if(n==8 && (p[0]==NORMAL_FRAME || p[0]==SPORT_FRAME)) accept(p);
     else reject("R:REJECT");
     return 1;
 }
@@ -313,7 +305,9 @@ static void update_rc(const int16_t a[3],const int16_t g[3],uint32_t now,unsigne
     float target=throttle_target(input[0]);
     float next_thrust=thrust+profile->rise*dt;
     thrust=target>next_thrust ? next_thrust : target;
-    float setpoint[2]={-profile->tilt*input[3],profile->tilt*input[2]};
+    /* Pulling the stick back sends negative pitch and requests nose up. */
+    float pitch_gain=input[3]<0 ? profile->backward : profile->tilt;
+    float setpoint[2]={-pitch_gain*input[3],profile->tilt*input[2]};
     float cmd[3]={4.5f*(setpoint[0]-relative_angle(0)),4.5f*(setpoint[1]-relative_angle(1)),-.75f*input[1]};
     float c[3];
     for(int i=0;i<3;i++){
@@ -341,7 +335,7 @@ static void update_rc(const int16_t a[3],const int16_t g[3],uint32_t now,unsigne
 
 void rc_poll(uint32_t now) {
     if(fault){reject(fault==SENSOR?"R:IMU":fault==POWER?"R:BAT":"R:LINK");return;}
-    if(mode==LISTEN && trip[0] && !has_nonce && now-trip_at>=120){
+    if(mode==LISTEN && trip[0] && !prepared_rc && now-trip_at>=120){
         bench_send(trip,sizeof trip);trip[0]=0;
     }
     if(now-voltage_at>=40){

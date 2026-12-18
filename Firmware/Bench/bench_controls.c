@@ -4,25 +4,21 @@
 #include "bench_controls.h"
 #include <math.h>
 #include <string.h>
-#include "mbedtls/sha256.h"
-#include "mbedtls/platform_util.h"
-#include "bench_key.h"
 #ifdef FCU_NATIVE_TEST
 #include "mock_board.h"
 #include "mount.example.h"
 #else
 #include "stm32f4xx_hal.h"
-#include "hci.h"
 #if __has_include("private/mount.h")
 #include "private/mount.h"
 #endif
 #endif
 
-enum { LEASE_MS=350, LIMIT_MS=2000, KEY_MS=1200, MAX_DUTY=35, PERIOD_US=900 };
+enum { LEASE_MS=350, LIMIT_MS=2000, PREP_MS=1200, MAX_DUTY=35, PERIOD_US=900 };
 static volatile uint8_t active, expired;
 static volatile uint32_t since, pulse_at;
-static uint8_t duty, next_seq, have_key, challenge[8];
-static uint32_t key_at, stopped_at;
+static uint8_t duty, next_seq, prepared;
+static uint32_t prepared_at, stopped_at;
 static int16_t trims[6];
 static uint8_t mounted;
 static float cr,sr,cp,sp;
@@ -94,7 +90,7 @@ void bench_stop(void) {
     uint32_t mask=__get_PRIMASK();
     __disable_irq();
     if(active || expired) stopped_at=HAL_GetTick();
-    active=expired=have_key=next_seq=duty=0;
+    active=expired=prepared=next_seq=duty=0;
     silence();
     __set_PRIMASK(mask);
 }
@@ -134,57 +130,30 @@ void bench_link_reset(void) {
     pid_enabled=0;
     reset_pid();
 }
-static void issue_key(void) {
-    static const char hex[]="0123456789abcdef";
-    char text[18]="K";
+/* A short start window keeps late writes from restarting a stopped test.
+ * Preparation never enables an output and is cleared on every stop. */
+static void prepare_test(void) {
     bench_stop();
-    if(HAL_GetTick()-stopped_at<600u) { message("M:WAIT"); return; }
-    if(hci_le_rand(challenge)!=0) { message("M:RNG"); return; }
-    uint8_t any=0;
-    for(unsigned i=0;i<8;i++) {
-        any|=challenge[i];
-        text[1+i*2]=hex[challenge[i]>>4]; text[2+i*2]=hex[challenge[i]&15];
-    }
-    if(!any) { message("M:RNG"); return; }
-    key_at=HAL_GetTick();
-    have_key=1;
-    message(text);
+    uint32_t now=HAL_GetTick();
+    if(now-stopped_at<600u) { message("M:WAIT"); return; }
+    prepared_at=now;
+    prepared=1;
+    message("M:READY");
 }
 void bench_copy_trim(int16_t out[6]) { memcpy(out,trims,sizeof trims); }
-/* HMAC-SHA256 over a fresh nonce and a domain-specific command header.
- * The remainder of each 20-byte packet carries the truncated tag. */
-uint8_t verify_packet(const uint8_t nonce[8],const uint8_t data[20],unsigned header) {
-    if(header!=4 && header!=8) return 0;
-    uint8_t block[96], digest[32];
-    volatile uint8_t diff=0;
-    memset(block,0x36,64);
-    for(unsigned i=0;i<32;i++) block[i]^=bench_key[i];
-    memcpy(block+64,nonce,8);
-    memcpy(block+72,data,header);
-    int rc=mbedtls_sha256_ret(block,72+header,digest,0);
-    if(!rc) {
-        for(unsigned i=0;i<64;i++) block[i]^=0x36^0x5c;
-        memcpy(block+64,digest,32);
-        rc=mbedtls_sha256_ret(block,96,digest,0);
-        for(unsigned i=0;i<20-header;i++) diff|=digest[i]^data[header+i];
-    }
-    mbedtls_platform_zeroize(block,sizeof block);
-    mbedtls_platform_zeroize(digest,sizeof digest);
-    return rc==0 && !diff;
-}
 static void drive(const uint8_t *p) {
     uint8_t channel=p[1], power=p[2], seq=p[3];
-    if(!have_key || expired || seq!=next_seq || seq>=32 || !verify_packet(challenge,p,4)) {
-        refuse("M:AUTH"); return;
+    if((!seq && !prepared) || expired || seq!=next_seq || seq>=32) {
+        refuse("M:SEQ"); return;
     }
-    if(!seq && HAL_GetTick()-key_at>=KEY_MS) { refuse("M:TIME"); return; }
+    if(!seq && HAL_GetTick()-prepared_at>=PREP_MS) { refuse("M:TIME"); return; }
     if(!seq && !channel && !power) { refuse("M:PROOF"); return; }
     if(channel<1 || channel>4 || power<5 || power>MAX_DUTY) { refuse("M:RANGE"); return; }
     if(!voltage_ok()) { refuse("M:BAT"); return; }
     uint32_t mask=__get_PRIMASK();
     __disable_irq();
     uint32_t now=HAL_GetTick();
-    if(!seq && !active && !expired && now-key_at<KEY_MS) {
+    if(!seq && !active && !expired && now-prepared_at<PREP_MS) {
         silence();
         uint32_t compare=PERIOD_US-10u*power;
         switch(channel) {
@@ -193,7 +162,7 @@ static void drive(const uint8_t *p) {
             case 3: TIM4->CCR3=compare; break;
             case 4: TIM4->CCR4=compare; break;
         }
-        since=now; duty=power;
+        prepared=0; since=now; duty=power;
         TIM4->CCER=1u<<(4u*(channel-1u));
         active=channel;
     } else if(!seq || expired || active!=channel || power!=duty ||
@@ -213,10 +182,10 @@ static void drive(const uint8_t *p) {
 
 void bench_command(const uint8_t *p, size_t n) {
     if(n==1 && p[0]=='!') { refuse("M:OFF"); return; }
-    if(n==20 && p[0]==0xd2) { drive(p); return; }
+    if(n==4 && p[0]==0xd2) { drive(p); return; }
     if(active || expired) { refuse("M:OFF"); return; }
-    if(n==4 && !memcmp(p,"key?",4)) { issue_key(); return; }
-    have_key=0;
+    if(n==6 && !memcmp(p,"m:prep",6)) { prepare_test(); return; }
+    prepared=0;
     if(n==13 && p[0]==0xc1) {
         int16_t next[6];
         for(unsigned i=0;i<6;i++) {
@@ -270,7 +239,7 @@ void bench_sample(uint8_t frame[20],uint32_t now) {
         last[i]=error;
     }
     sample_at=now;
-    if(!active && !have_key && now-feedback_at>=100u) {
+    if(!active && now-feedback_at>=100u) {
         feedback_at=now;
         bench_send(reply,sizeof reply);
     }

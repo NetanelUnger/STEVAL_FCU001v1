@@ -14,5 +14,4 @@ void bench_command(const uint8_t *data, size_t n);
 void bench_sample(uint8_t frame[20],uint32_t now);
 void bench_send(const uint8_t *bytes, unsigned n);
 uint16_t bench_voltage(void);
-uint8_t verify_packet(const uint8_t nonce[8],const uint8_t data[20],unsigned header);
 void bench_copy_trim(int16_t out[6]);

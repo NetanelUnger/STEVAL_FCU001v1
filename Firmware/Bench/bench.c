@@ -1,6 +1,6 @@
 /* STEVAL-FCU001V1 only. Standalone USB-free bench telemetry.
  * ST's 170120 BSP, HAL and BlueNRG library, plus the BlueST wire format.
- * Separate telemetry, single-channel test, and signed RC builds. */
+ * Separate telemetry, single-channel test, and RC builds. */
 #include <stdint.h>
 #include <string.h>
 #include "stm32f4xx_hal.h"
@@ -227,11 +227,11 @@ static void answer(const uint8_t *data, size_t n) {
 #endif
     if (n == 9 && !memcmp(data,"versionFw",9)) {
 #ifdef OTA_MODE
-        strcpy(text,ota_trial()?NAME " 3.1 / T1":NAME " 3.1 / V1");
+        strcpy(text,ota_trial()?NAME " 3.1 / T2":NAME " 3.1 / V2");
 #elif defined(RC_MODE)
-        strcpy(text,NAME " 3.0 / V1");
+        strcpy(text,NAME " 3.0 / V2");
 #elif defined(BENCH_CONTROLS)
-        strcpy(text,NAME " 2.0 / V1");
+        strcpy(text,NAME " 2.0 / V2");
 #else
         strcpy(text,NAME " 1.1 / V1");
 #endif

@@ -30,11 +30,11 @@ class ImageTests(unittest.TestCase):
 
     @unittest.skipUnless((build.OUTPUT/"controls").is_dir(),"Build with --bench-controls to test the optional image")
     def test_controls_image(self):
-        self.check_image(build.OUTPUT/"controls",b"DRNTEST 2.0 / V1")
+        self.check_image(build.OUTPUT/"controls",b"DRNTEST 2.0 / V2")
 
     @unittest.skipUnless((build.OUTPUT/"remote").is_dir(),"Build with --remote to test the remote image")
     def test_remote_image(self):
-        self.check_image(build.OUTPUT/"remote",b"DRNTEST 3.0 / V1")
+        self.check_image(build.OUTPUT/"remote",b"DRNTEST 3.0 / V2")
 
     def check_image(self,folder,version):
         manifest = (folder/"SHA256SUMS.txt").read_text().splitlines()

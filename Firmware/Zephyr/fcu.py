@@ -23,19 +23,18 @@ def require(condition, message):
 
 def init_keys():
     PRIVATE.mkdir(exist_ok=True)
-    paths = [PRIVATE / name for name in ("bench.key", "ota.key")]
-    require(not any(p.exists() for p in paths), "Keys already exist. Restore missing originals.")
-    for path in paths:
-        with path.open("xb") as stream:
-            stream.write(secrets.token_bytes(32))
-    print("New EVAL only. Back up both keys privately in", PRIVATE)
+    path = PRIVATE / "ota.key"
+    require(not path.exists(), "OTA key already exists. Keep the original.")
+    with path.open("xb") as stream:
+        stream.write(secrets.token_bytes(32))
+    print("New EVAL only. Back up the OTA key privately in", PRIVATE)
 
 
-def read_key(name):
-    path = PRIVATE / name
+def read_key():
+    path = PRIVATE / "ota.key"
     require(path.is_file(), f"Missing {path}. Restore it, or run init-keys for a NEW board.")
     key = path.read_bytes()
-    require(len(key) == 32 and len(set(key)) > 1, f"Invalid {name}")
+    require(len(key) == 32 and len(set(key)) > 1, "Invalid OTA key")
     return key
 
 
@@ -77,11 +76,10 @@ def verify(profile):
     }.items():
         found = bool(re.search(rf"^\w+ \w {name}$", symbols, re.M))
         require(found == expected, f"{profile}: unexpected symbol state for {name}")
-    require(f"DRNTEST {PROFILES[profile]} / V1".encode() in image, "Incorrect BLE profile")
-    if profile in ("bench", "remote"):
-        require(read_key("bench.key") in image, "Wrong control key")
+    revision = 1 if profile == "telemetry" else 2
+    require(f"DRNTEST {PROFILES[profile]} / V{revision}".encode() in image, "Incorrect BLE profile")
     if profile in SLOTS:
-        require(b"DRNTEST 3.1 / T1" in image, "Missing trial mode")
+        require(b"DRNTEST 3.1 / T2" in image, "Missing trial mode")
     print(f"{profile}: {len(image):,} bytes, MSP {sp:#010x}, reset {pc:#010x}")
     return image
 
@@ -92,7 +90,6 @@ def build(profile, pristine):
         options = ["-DEXTRA_CONF_FILE=profiles/ota.conf",
                    f"-DEXTRA_DTC_OVERLAY_FILE=profiles/{profile}.overlay"]
     elif profile != "telemetry":
-        read_key("bench.key")
         options = [f"-DEXTRA_CONF_FILE=profiles/{profile}.conf"]
     args = ["west", "build", "-b", BOARD, "-d", BUILD / profile]
     if pristine:
@@ -107,7 +104,7 @@ def build(profile, pristine):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
-    commands.add_parser("init-keys", help="create separate keys for a new EVAL, never overwrite")
+    commands.add_parser("init-keys", help="create an OTA key for a new EVAL, never overwrite")
     compile_cmd = commands.add_parser("build", help="build only, default locked telemetry")
     compile_cmd.add_argument("profile", nargs="?", default="telemetry",
                              choices=[*PROFILES, "ota", "all"])
@@ -139,10 +136,10 @@ def main():
         profile = args.profile
         if profile == "initial":
             from package_fcu import boot_block, installation_hex, signed, wired_slot
-            keys = read_key("bench.key"), read_key("ota.key")
+            key = read_key()
             install = ROOT / "out" / "ota" / "v1" / "install.hex"
-            expected = installation_hex(boot_block(b"".join(keys)), wired_slot(signed("A", 1, keys)))
-            require(install.read_bytes() == expected, "Installation file, keys or build A changed")
+            expected = installation_hex(boot_block(key), wired_slot(signed("A", 1, key)))
+            require(install.read_bytes() == expected, "Installation file, key or build A changed")
             options += ["--file", install, "--file-type", "hex"]
             profile = "A"
         else:
