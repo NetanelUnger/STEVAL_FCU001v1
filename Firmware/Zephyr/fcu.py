@@ -80,6 +80,9 @@ def verify(profile):
     require(f"DRNTEST {PROFILES[profile]} / V{revision}".encode() in image, "Incorrect BLE profile")
     if profile in SLOTS:
         require(b"DRNTEST 3.1 / T2" in image, "Missing trial mode")
+        config = (folder / ".config").read_text(encoding="utf-8").splitlines()
+        require("CONFIG_ARM_MPU=y" not in config or "CONFIG_MPU_ALLOW_FLASH_WRITE=y" in config,
+                "FCU1 slot cannot write the trial confirmation with read-only MPU flash")
     print(f"{profile}: {len(image):,} bytes, MSP {sp:#010x}, reset {pc:#010x}")
     return image
 

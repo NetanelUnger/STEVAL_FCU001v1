@@ -15,6 +15,9 @@ config FCU_REMOTE
 
 config FCU_OTA
 	bool "3.1 RC, bench controls and FCU1 A/B updates"
+	# ota.c uses HAL directly, so the STM32 flash driver does not select
+	# the privileged MPU write permission needed for the confirmation word.
+	select MPU_ALLOW_FLASH_WRITE if ARM_MPU
 	select USE_STM32_HAL_FLASH
 	select USE_STM32_HAL_FLASH_EX
 
