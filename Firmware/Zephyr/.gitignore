@@ -1,0 +1,5 @@
+/build*/
+/private/
+/out/
+/.venv/
+/compile_commands.json

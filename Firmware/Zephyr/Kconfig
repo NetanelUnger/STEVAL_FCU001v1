@@ -1,0 +1,29 @@
+mainmenu "DRNTEST on STEVAL-FCU001V1"
+
+choice FCU_PROFILE
+	prompt "Firmware profile"
+	default FCU_TELEMETRY
+
+config FCU_TELEMETRY
+	bool "1.1 telemetry, GPIO gates locked low"
+
+config FCU_BENCH
+	bool "2.0 authenticated single-channel bench test"
+
+config FCU_REMOTE
+	bool "3.0 signed RC including practice and bench controls"
+
+config FCU_OTA
+	bool "3.1 signed RC, bench controls and FCU1 A/B updates"
+	select USE_STM32_HAL_FLASH
+	select USE_STM32_HAL_FLASH_EX
+
+endchoice
+
+config FCU_CONTROLS
+	def_bool !FCU_TELEMETRY
+
+config FCU_RC
+	def_bool FCU_REMOTE || FCU_OTA
+
+source "Kconfig.zephyr"

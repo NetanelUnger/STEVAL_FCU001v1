@@ -10,6 +10,7 @@
 !/Firmware/
 /Firmware/*
 !/Firmware/Bench/
+!/Firmware/Zephyr/
 !/Firmware/ST_Drone_FCU_F401/
 
 # Never publish device-specific material or build products.

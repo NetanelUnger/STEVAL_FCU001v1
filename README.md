@@ -11,6 +11,7 @@
 | אתר | [FCU-Panel](FCU-Panel/) · [מדריך למשתמש](FCU-Panel/README.md) |
 | Wiki למפתחים ולסוכנים | [BLE.md](FCU-Panel/BLE.md) · שירותי GATT, מאפיינים, מבני הודעות, קודי שגיאה ווקטורי בדיקה |
 | קושחה | [Firmware/Bench](Firmware/Bench/) · [בנייה, בדיקות ושחזור](Firmware/Bench/README.md) |
+| קושחת Zephyr ללוח נוסף | [Firmware/Zephyr](Firmware/Zephyr/README.md) · בנייה, סימולציה, ST-LINK, דיבוג ועדכוני A/B עם מפתחות נפרדים |
 | דרייברים של ST | [ST_Drone_FCU_F401](https://github.com/STMicroelectronics-CentralLabs/ST_Drone_FCU_F401/tree/f6e3e75629b122fdd82df3de7510e28f05534948) כתת־מאגר בגרסה קבועה |
 | פריסה | [GitHub Actions](.github/workflows/azure-static-web-apps-blue-mushroom-02713a303.yml) · Azure Static Web Apps |
 

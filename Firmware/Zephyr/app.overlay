@@ -1,0 +1,96 @@
+#include <zephyr/dt-bindings/adc/adc.h>
+
+/ {
+	chosen {
+		/delete-property/ zephyr,console;
+		/delete-property/ zephyr,shell-uart;
+	};
+
+	/* SPI2 pin pair is a single, bidirectional SDIO bus. The application
+	 * clocks exactly the requested bits, including single-register reads.
+	 * SPI1 CS is also manual: every BlueNRG transfer has two phases.
+	 */
+	zephyr,user {
+		io-channels = <&adc1 9>;
+		radio-cs-gpios = <&gpiob 0 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		radio-reset-gpios = <&gpiob 2 GPIO_ACTIVE_LOW>;
+		radio-irq-gpios = <&gpioa 4 GPIO_ACTIVE_HIGH>;
+		sck-gpios = <&gpiob 13 GPIO_ACTIVE_HIGH>;
+		sdio-gpios = <&gpiob 15 GPIO_ACTIVE_HIGH>;
+		imu-cs-gpios = <&gpioa 8 GPIO_ACTIVE_LOW>;
+		mag-cs-gpios = <&gpiob 12 GPIO_ACTIVE_LOW>;
+		baro-cs-gpios = <&gpioc 13 GPIO_ACTIVE_LOW>;
+		gate-gpios = <&gpiob 6 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>,
+			     <&gpiob 7 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>,
+			     <&gpiob 8 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>,
+			     <&gpiob 9 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>;
+	};
+};
+
+/* The original FCU BSP drives both LEDs low to light them. */
+&red_led_1 { gpios = <&gpiob 5 GPIO_ACTIVE_LOW>; };
+&red_led_2 { gpios = <&gpiob 4 GPIO_ACTIVE_LOW>; };
+&usart1 { status = "disabled"; };
+&i2c2 { status = "disabled"; };
+&pwm2 { status = "disabled"; };
+&timers2 { status = "disabled"; };
+
+&spi1 {
+	pinctrl-0 = <&spi1_sck_pa5 &spi1_miso_pa6 &spi1_mosi_pa7>;
+	pinctrl-names = "default";
+	st,soft-nss;
+	status = "okay";
+};
+
+&adc123_common {
+	st,adc-prescaler = <4>;
+	status = "okay";
+};
+
+&adc1 {
+	pinctrl-0 = <&adc1_in9_pb1>;
+	pinctrl-names = "default";
+	status = "okay";
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	channel@9 {
+		reg = <9>;
+		zephyr,gain = "ADC_GAIN_1";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME(ADC_ACQ_TIME_TICKS, 144)>;
+		zephyr,resolution = <12>;
+	};
+};
+
+/* TIM4 belongs exclusively to DRNTEST's hardware one-shot sequencer. */
+&timers4 {
+	status = "disabled";
+};
+
+&flash0 {
+	partitions {
+		ranges;
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		loader: partition@0 {
+			compatible = "zephyr,mapped-partition";
+			reg = <0 0x4000>;
+			read-only;
+		};
+
+		/* Sectors 1..3 are unused. Last 256 B of each image window
+		 * belong to the FCU1 footer. Erase B covers all of sector 5.
+		 */
+		slot_a: partition@10000 {
+			compatible = "zephyr,mapped-partition";
+			reg = <0x10000 0xff00>;
+		};
+
+		slot_b: partition@20000 {
+			compatible = "zephyr,mapped-partition";
+			reg = <0x20000 0xff00>;
+		};
+	};
+};
