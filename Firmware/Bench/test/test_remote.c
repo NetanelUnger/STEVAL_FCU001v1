@@ -314,6 +314,10 @@ int main(void){
     prepare();advance(1201);packet(0);stopped();assert(!strcmp(response,"R:ZERO"));
     accel[0]=180;prepare();packet(0);stopped();assert(!strcmp(response,"R:LEVEL"));accel[0]=0;
     supply=840;prepare();packet(0);stopped();assert(!strcmp(response,"R:BAT"));supply=950;
+    supply=0;prepare();packet(0);stopped();assert(!strcmp(response,"R:BAT"));
+    supply=1001;prepare();packet(20);stopped();assert(!strcmp(response,"R:BAT"));
+    supply=1000;prepare();packet(0);assert(mode==DRIVE && !timer.CCER);
+    supply=0;advance(41);stopped();assert(!strcmp(response,"R:BAT"));supply=950;
     prepare();packet(0);advance(250);stopped();assert(!strcmp(response,"R:LINK"));
     prepare();packet(3);assert(mode==PRACTICE);packet(4);advance(130);
     assert(!timer.CCER && mode==PRACTICE);packet(5);stopped();

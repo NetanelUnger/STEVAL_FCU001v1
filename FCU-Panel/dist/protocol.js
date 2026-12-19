@@ -33,11 +33,17 @@ const FCU = (() => {
     // Both readings come from the same LPS22HB. A nonzero pressure outside
     // the specified range can be a failed SPI sample on older firmware.
     const badSample = pressure !== 0 && (pressure < 260 || pressure > 1260);
-    // The firmware reports VBAT / 4.2 * 1000, not state of charge.
+    // 1000 is a control limit. The 3.3 V ADC with the 10k/20k divider
+    // can report up to 4.95 V (1179). Preserve the raw ratio for all gates.
     return {tick, pressure:pressure && !badSample ? pressure : null,
-      ratio, volts:ratio && ratio <= 1000 ? ratio * 4.2 / 1000 : null,
+      ratio, volts:ratio && ratio <= 1179 ? ratio * 4.2 / 1000 : null,
       temp:badSample || (temp === 0 && pressure === 0) ? null : temp,
       rssi:rssi < 0 && rssi >= -127 ? rssi : null};
+  }
+
+  function voltageText(env) {
+    // Show 4.204 for 1001 so that the warning is visible even near the limit.
+    return Number.isFinite(env?.volts) ? env.volts.toFixed(env.ratio>1000 ? 3 : 2) : '—';
   }
 
   const degrees = radians => radians*180/Math.PI;
@@ -239,6 +245,6 @@ const FCU = (() => {
       if (s.device?.gatt?.connected) s.device.gatt.disconnect();
     }
   }
-  return Object.freeze({decode,tilt,ids,service,consoleService,terminal,requestOptions,Radio});
+  return Object.freeze({decode,voltageText,tilt,ids,service,consoleService,terminal,requestOptions,Radio});
 })();
 if (typeof module !== 'undefined') module.exports = FCU;

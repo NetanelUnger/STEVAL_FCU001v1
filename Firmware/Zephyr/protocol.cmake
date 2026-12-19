@@ -8,6 +8,7 @@ endif()
 # encoders, but keep the old vector table, IRQ handler and HAL out of Zephyr.
 set(shared "${CMAKE_CURRENT_BINARY_DIR}/fcu")
 configure_file("${ST}/Inc/uuid_ble_service.h" "${shared}/uuid_ble_service.h" COPYONLY)
+configure_file("${CMAKE_CURRENT_LIST_DIR}/../Bench/battery.h" "${shared}/battery.h" COPYONLY)
 target_include_directories(app PRIVATE "${CMAKE_CURRENT_LIST_DIR}/src" "${HCI}/includes" "${shared}")
 target_sources(app PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/src/telemetry.c"

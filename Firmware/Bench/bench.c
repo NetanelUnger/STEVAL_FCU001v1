@@ -17,6 +17,7 @@
 #include "sensor_service.h"
 #include "bluenrg_utils.h"
 #include "uuid_ble_service.h"
+#include "battery.h"
 #ifdef BENCH_CONTROLS
 #include "bench_controls.h"
 #endif
@@ -355,21 +356,16 @@ static void send_motion(uint32_t now) {
     aci_gatt_update_char_value(sensors,motion,0,sizeof frame,frame);
 }
 
-static uint16_t battery_ratio(void) {
-    if (!adc_ok || HAL_ADC_Start(&adc) != HAL_OK) return 0;
-    uint32_t ratio = 0;
-    if (HAL_ADC_PollForConversion(&adc,10) == HAL_OK) {
-        uint32_t millivolts = HAL_ADC_GetValue(&adc)*3300u*(BAT_RUP+BAT_RDW)/(4095u*BAT_RDW);
-        ratio = (millivolts*1000u+2100u)/4200u;
-    }
+static int battery_sample(void) {
+    if (HAL_ADC_Start(&adc) != HAL_OK) return -1;
+    int raw = -1;
+    if (HAL_ADC_PollForConversion(&adc,1) == HAL_OK) raw = HAL_ADC_GetValue(&adc);
     HAL_ADC_Stop(&adc);
-    /* Values over 1000 are deliberately not clamped to a reassuring 4.20 V. */
-    return ratio;
+    return raw;
 }
 
-#ifdef BENCH_CONTROLS
-uint16_t bench_voltage(void) { return battery_ratio(); }
-#endif
+uint16_t bench_voltage(void) { return adc_ok ? battery_ratio(battery_sample) : 0; }
+
 static void send_environment(uint32_t now) {
     uint8_t frame[12];
     int16_t t=0;
@@ -393,7 +389,7 @@ static void send_environment(uint32_t now) {
     put16(frame,now>>3);
     put16(frame+2,pressure);
     put16(frame+4,pressure>>16);
-    put16(frame+6,battery_ratio());
+    put16(frame+6,bench_voltage());
     put16(frame+8,t);
     put16(frame+10,rssi*10);
     aci_gatt_update_char_value(sensors,environment,0,sizeof frame,frame);

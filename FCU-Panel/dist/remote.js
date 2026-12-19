@@ -1,6 +1,5 @@
 'use strict';
 const Remote = (() => {
-  const HOLD_MS=1000;
   const arrows=['ArrowRight','ArrowLeft','ArrowUp','ArrowDown'];
   // Differences of mean PWM in percentage points. Order on the frame,
   // facing forward: M3 M2 in front, M4 M1 at the rear.
@@ -19,7 +18,7 @@ const Remote = (() => {
     'R:LINK':'אין רצף פקודות. בדוק את הקישור ונסה שוב.',
     'R:LEVEL':'לא נקבע אופק. הנח את השלדה ישר, המתן שנייה ללא תנועה ונסה שוב. אם זה חוזר, בדוק את כיול האופק.',
     'R:IMU':'אין דגימות תנועה תקינות. בדוק את החיישן בסקירה.',
-    'R:BAT':'מתח הסוללה מחוץ לטווח המותר. בדוק במולטימטר.',
+    'R:BAT':'אין מדידת מתח תקינה בטווח המותר. בדוק בסקירה ובמולטימטר.',
     'R:TILT':'הבקר זיהה הטיה או סיבוב חריגים.',
     'R:IDLE':'זמן ההמתנה באפס הסתיים. אפשר להתחיל שוב.',
     'R:SEQ':'רצף הפקודות שגוי. נדרשת דריכה מחדש.',
@@ -34,21 +33,15 @@ const Remote = (() => {
     const supported=()=>mode()==='live' && radio.active?.remote;
     const arm=$('rcArm');
     let visible=false, quiet=false, real=false, sport=false, phase='off', generation=0;
-    let pending=null, session=null, hold=null, message='';
+    let pending=null, session=null, message='';
     let throttle=0,yaw=0,roll=0,pitch=0, left=null,right=null;
     const keys=new Set();
     function neutral() {
       left=right=null;keys.clear();
       throttle=yaw=roll=pitch=0;
     }
-    function cancelHold(){
-      if(hold)clearTimeout(hold.timer);
-      hold=null;
-      $('rcHold').style.transform='scaleX(0)';
-    }
     function invalidate(){
       generation++;
-      cancelHold();
       if(session){clearTimeout(session.next);clearTimeout(session.deadline)}
       session=null;
       pending?.reject(Error('Cancelled'));
@@ -122,42 +115,30 @@ const Remote = (() => {
     const enabled=()=>visible && phase==='ready' && quiet && !document.hidden &&
       (demo() || supported()) && (!real || supported());
     function select(live){
-      if(phase!=='ready' || hold || (live && !supported()))return;
+      if(phase!=='ready' || (live && !supported()))return;
       real=live;message='';neutral();render();
     }
     $('rcPractice').onclick=()=>select(false);
     $('rcReal').onclick=()=>select(true);
     function selectPower(boost){
-      if(phase!=='ready' || hold || (boost && !radio.active?.ota && !demo()))return;
+      if(phase!=='ready' || (boost && !radio.active?.ota && !demo()))return;
       sport=boost;message='';neutral();render();
     }
     $('rcNormal').onclick=()=>selectPower(false);
     $('rcSport').onclick=()=>selectPower(true);
     $('rcStop').onclick=()=>stop();
-    function begin(source) {
-      if(!enabled() || hold)return;
-      message='';
-      const h=hold={start:now(),source};
-      h.timer=setTimeout(()=>{
-        if(h!==hold)return;
-        cancelHold();
-        if(enabled() && now()-h.start<HOLD_MS+400) start();
-      },HOLD_MS);
-    }
-    arm.onpointerdown=e=>{
-      if(e.isTrusted && e.button===0 && !hold && enabled()){
-        e.preventDefault();arm.setPointerCapture(e.pointerId);begin(e.pointerId);
-      }
+    // A completed click or Enter starts one neutral handshake. The board
+    // samples continuously in LISTEN and remains the authority on readiness.
+    arm.onclick=e=>{
+      if(e.isTrusted && e.button===0 && e.detail<=1 && enabled())start();
     };
-    arm.onpointerup=arm.onpointercancel=arm.onlostpointercapture=e=>{if(hold?.source===e.pointerId)cancelHold()};
-    arm.oncontextmenu=e=>e.preventDefault();
     arm.onkeydown=e=>{
-      if(e.code==='Enter' && e.isTrusted){e.preventDefault();if(!e.repeat)begin(e.code)}
+      // Space is the throttle dead-man switch, never an arm shortcut.
+      if(e.code==='Space' || e.repeat)e.preventDefault();
     };
-    arm.onkeyup=e=>{if(hold?.source===e.code)cancelHold()};
-    arm.onblur=cancelHold;
     async function start(){
       neutral();
+      message='';
       $('rcTrip').hidden=true;
       phase='arming';render();
       const s=session={real,sport,seq:0,marks:[],sim:demo(),sending:false,zeroPending:false};
@@ -286,7 +267,6 @@ const Remote = (() => {
     }
     stick($('rcLift'),true);stick($('rcTilt'),false);
     function suspend(){
-      cancelHold();
       if(phase==='active' || phase==='arming')stop('השליטה נעצרה עקב מעבר לחלון אחר.');
     }
     window.addEventListener('blur',suspend);
@@ -345,13 +325,12 @@ const Remote = (() => {
       const local=demo();
       const version=!!supported();
       const changing=phase==='enter' || phase==='exit';
-      const switching=ready && !hold;
-      $('rcPractice').disabled=!switching;
-      $('rcReal').disabled=!switching || !version;
+      $('rcPractice').disabled=!ready;
+      $('rcReal').disabled=!ready || !version;
       $('rcPractice').setAttribute('aria-pressed',String(!real));
       $('rcReal').setAttribute('aria-pressed',String(real));
-      $('rcNormal').disabled=!switching;
-      $('rcSport').disabled=!switching || (!radio.active?.ota && !local);
+      $('rcNormal').disabled=!ready;
+      $('rcSport').disabled=!ready || (!radio.active?.ota && !local);
       $('rcNormal').setAttribute('aria-pressed',String(!sport));
       $('rcSport').setAttribute('aria-pressed',String(sport));
       set('rcPowerInfo',sport?'בסיס PWM עד 84% · בקושחה החדשה 22° קדימה ולצדדים, 23° אחורה':'בסיס PWM עד 80% · הטיה עד 15°');
@@ -371,14 +350,13 @@ const Remote = (() => {
         !Math.round(throttle) && (roll || pitch)?'המצערת באפס. להטיה נדרשת מצערת פתוחה בו־זמנית.':
         keys.has('Space')?'שחרור רווח עוצר מיד את פקודות המנועים.':
         left!==null?'שחרור הסטיק השמאלי עוצר מיד את פקודות המנועים.':'התחל בתחתית הסטיק השמאלי או החזק רווח ולחץ W.';
-      set('rcMessage',hold && !local?'השאר את השלדה אופקית ויציבה עד לאישור.':message || (changing?'ממתין לאישור מהבקר.':active?hint:
+      set('rcMessage',message || (changing?'ממתין לאישור מהבקר.':active?hint:
         busy?'שמור את הלוח ישר וללא תנועה.':ready?(local?'אפשר להתנסות בשלט ללא חיבור לחומרה.':
         real?'הדריכה מאפשרת הפעלת מנועים. הנח את הרחפן ישר ויציב לפני הלחיצה.':'הנח את הרחפן ישר ויציב. בתרגול היציאות נעולות.'):
         radio.active?.trial?'השלט נעול עד לאישור גרסת הניסיון בלשונית אבחון.':
         radio.active?.legacy?'לשימוש בשלט עדכן את הבקר לגרסת V2.':
         mode()==='live'?'נדרש בקר DRNTEST 3.0 ומעלה.':'להתחלה, התחבר לבקר או בחר במצב הדגמה.'));
-      set('rcArmText',active?'השלט פעיל':busy?'ממתין לבקר…':real?'החזק לדריכה · שנייה':'החזק לתרגול · שנייה');
-      if(hold)$('rcHold').style.transform='scaleX('+clip((t-hold.start)/HOLD_MS,0,1)+')';
+      set('rcArmText',active?'השלט פעיל':busy?'ממתין לבקר…':real?'דריכת מנועים':'התחלת תרגול');
       const m=session?.marks;
       const hz=m?.length>2 && m.at(-1)>m[0] ? ((m.length-1)*1000/(m.at(-1)-m[0])).toFixed(1) : '—';
       set('rcRate',hz+' Hz');

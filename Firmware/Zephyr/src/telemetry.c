@@ -2,6 +2,7 @@
 #include <zephyr/kernel.h>
 #include <zephyr/sys/byteorder.h>
 #include "bus.h"
+#include "battery.h"
 #include "fcu.h"
 
 static uint8_t baro_raw[5];
@@ -59,16 +60,7 @@ void sensors_init(void)
 
 uint16_t bench_voltage(void)
 {
-	int raw = fcu_status.adc ? battery_sample() : -EIO;
-
-	if (raw < 0 || raw > 4095) {
-		fcu_status.battery = 0;
-		return 0;
-	}
-	/* 10k/20k divider, 3.3 V VDDA. Keep overvoltage values above 1000. */
-	uint32_t mv = raw * 3300u * 30u / (4095u * 20u);
-
-	fcu_status.battery = (mv * 1000u + 2100u) / 4200u;
+	fcu_status.battery = fcu_status.adc ? battery_ratio(battery_sample) : 0;
 	return fcu_status.battery;
 }
 

@@ -45,9 +45,22 @@ test('pressure, voltage ratio, temperature and RSSI use the V1 scales', () => {
   assert.deepEqual(p,{tick:0x1234,pressure:1013.25,ratio:900,volts:3.78,temp:-5.5,rssi:-52});
   const absent = FCU.decode('environment',frame('0000 00000000 0000 0000 0000'));
   for (const key of ['temp','pressure','rssi','volts']) assert.equal(absent[key],null);
-  const bad = FCU.decode('environment',frame('0000 00000000 e903 0000 f604'));
+  const bad = FCU.decode('environment',frame('0000 00000000 ffff 0000 f604'));
   assert.equal(bad.volts,null);
   assert.equal(bad.rssi,null);
+});
+
+test('full-cell readings remain visible across 1000, with no cached voltage on ADC failure',()=>{
+  const v=new DataView(new ArrayBuffer(12));
+  for(const [ratio,display] of [[1000,'4.20'],[1001,'4.204'],[1019,'4.280'],[0,'—'],
+      [1000,'4.20'],[1179,'4.952'],[1180,'—'],[65535,'—'],[800,'3.36']]) {
+    v.setUint16(6,ratio,true);
+    const env=FCU.decode('environment',v);
+    assert.equal(env.ratio,ratio);
+    assert.equal(FCU.voltageText(env),display);
+    if(display==='—')assert.equal(env.volts,null);
+  }
+  assert.equal(FCU.voltageText(null),'—');
 });
 
 test('invalid LPS22HB sample from the board leaves battery and RSSI usable', () => {

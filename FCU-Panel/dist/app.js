@@ -445,12 +445,14 @@
     if (shown==='overview') {
       const env = recent('environment',t) ? data.environment : null;
       const value = (n,d) => Number.isFinite(n)?n.toFixed(d):dash;
-      set('volts',value(env?.volts,2)); set('pressure',value(env?.pressure,1));
+      set('volts',FCU.voltageText(env)); set('pressure',value(env?.pressure,1));
       set('temp',value(env?.temp,1)); set('rssi',value(env?.rssi,0));
       const low = !!env?.volts && env.volts<=3.45;
       const high = env?.ratio>1000;
-      $('volts').classList.toggle('danger',low || high);
-      set('voltsDesc',high?'מעל טווח הדיווח · בדוק במולטימטר':low?'מתח נמוך · בדוק במולטימטר':'הערכה מדיווח הבקר');
+      const missing = !!env && env.volts==null;
+      $('volts').classList.toggle('danger',missing || low || high);
+      set('voltsDesc',missing?'אין קריאת מתח תקינה':high?'מעל 4.20 וולט · בדוק במולטימטר':
+        low?'מתח נמוך · בדוק במולטימטר':'הערכה מדיווח הבקר');
       set('pressureDesc',env && env.pressure==null?'אין קריאת לחץ תקינה':'חיישן לחץ ברומטרי');
       set('tempDesc',!env?'חיישן הלחץ LPS22HB':env.temp==null?'אין קריאת טמפרטורה תקינה':mode==='demo'?'נתוני הדגמה':
         $('name').textContent==='DRNTEST'?'קריאה בזמן אמת':'ייתכן שזו קריאת האתחול');

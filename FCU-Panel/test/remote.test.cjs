@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {header,tiltDifferences}=require('../dist/remote.js');
+const {header,tiltDifferences,init}=require('../dist/remote.js');
 
 test('practice compares left vs right and rear vs front, excluding collective and yaw',()=>{
   assert.deepEqual(tiltDifferences([0,0,0,0]),[0,0]);
@@ -31,4 +31,50 @@ test('mode is explicit, neutral always comes first and sequence never wraps',()=
 test('control frames are complete without a network signer',()=>{
   assert.deepEqual([...header(false,43,[8,-7,6,-5])],[0xf3,0,43,0,8,249,6,251]);
   assert.equal(require('../dist/remote.js').signed,undefined);
+});
+
+test('one trusted click starts a neutral handshake and a refusal never retries',async t=>{
+  const elements=new Map();
+  function element(id){
+    if(!elements.has(id))elements.set(id,{
+      setAttribute(){},classList:{toggle(){}},querySelector:()=>({style:{}})
+    });
+    return elements.get(id);
+  }
+  global.document={getElementById:element,addEventListener(){},hidden:false};
+  global.window={addEventListener(){}};
+  let ui;
+  t.after(()=>{ui?.reset();delete global.document;delete global.window});
+  const writes=[];
+  const radio={active:{remote:true,ota:true},async remote(value){
+    writes.push(value);
+    const reply={'rc:on':'R:QUIET','rc:prep':'R:READY','!':'R:SAFE'}[value];
+    if(reply)ui.reply(reply);
+  }};
+  ui=init({radio,mode:()=>'live',now:()=>0,log(){},finish:assert.fail,stateLine(){},benchBusy:()=>false});
+  const settle=()=>new Promise(resolve=>setImmediate(resolve));
+  ui.show('flight');await settle();
+  const arm=element('rcArm');
+  const click={isTrusted:true,button:0,detail:1};
+  arm.onclick({...click,isTrusted:false});
+  arm.onclick({...click,detail:2});
+  document.hidden=true;
+  arm.onclick(click);
+  document.hidden=false;
+  assert.deepEqual(writes,['rc:on']);
+  arm.onclick(click);
+  assert.equal(writes.at(-1),'rc:prep');
+  arm.onclick(click);
+  await settle();
+  assert.deepEqual(writes.slice(1),['rc:prep',header(false,0,[0,0,0,0])]);
+  ui.reply('R:LEVEL');await settle();
+  assert.equal(writes.at(-1),'!');
+  assert.match(element('rcMessage').textContent,/אופק/);
+  element('rcReal').onclick();
+  arm.onclick(click);await settle();
+  assert.deepEqual(writes.at(-1),header(true,0,[0,0,0,0]));
+  ui.reply('R:BAT');await settle();
+  assert.match(element('rcMessage').textContent,/מתח/);
+  assert.equal(writes.at(-1),'!');
+  assert.equal(writes.length,7);
 });

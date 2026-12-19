@@ -59,12 +59,16 @@ int main(void){
     assert(select_slot(&pending)==APP_SLOT && !pending);
     ota_init();assert(!ota_busy() && !ota_trial());
     active=1;say("ota:key");check("U:BUSY");assert(!active);
-    supply=780;say("ota:key");check("U:BAT");supply=958;
+    supply=780;say("ota:key");check("U:BAT");
+    supply=1001;say("ota:key");check("U:BAT");
+    supply=0;say("ota:key");check("U:BAT");supply=958;
     say("ota:key");proof[12]^=1;ota_command(proof,20);check("U:AUTH");proof[12]^=1;
     ota_command(proof,20);check("U:AUTH");assert(!erase_count);
     start();say("rc:on");check("U:STOP");assert(!ota_busy());
     start();send_frame(1);check("U:ORDER");assert(!ota_busy());
     start();send_frame(0);ota_disconnect();assert(!ota_busy());
+    start();supply=0;send_frame(0);check("U:BAT");assert(!ota_busy());supply=958;
+    assert(select_slot(&pending)==APP_SLOT && !pending);
     start();ticks+=12000;ota_poll(ticks);check("U:TIME");assert(!ota_busy());
     start();send_frame(0);send_frame(1);send_frame(2);send_frame(3);ota_disconnect();
     assert(select_slot(&pending)==APP_SLOT && !pending);

@@ -12,6 +12,8 @@
 volatile struct fcu_status fcu_status;
 static uint8_t registers[3][128];
 static int adc_value;
+static const int *adc_samples;
+static size_t adc_left;
 static bool led, inject, advertised, timeout;
 static uint8_t pending[128], complete[128], last[21], last_len;
 static uint16_t handle, last_handle;
@@ -19,7 +21,14 @@ static unsigned writes, resets;
 
 bool sensor_bus_init(void) { return true; }
 bool battery_init(void) { return true; }
-int battery_sample(void) { return adc_value; }
+int battery_sample(void)
+{
+	if (!adc_left) {
+		return adc_value;
+	}
+	adc_left--;
+	return *adc_samples++;
+}
 void link_led_set(bool on) { led = on; }
 
 int sensor_transfer(enum sensor_cs sensor, uint8_t reg, uint8_t *buf, size_t n, bool read)
@@ -120,6 +129,33 @@ int radio_transfer(bool read, uint8_t *data, size_t len)
 		}
 	}
 	return 0;
+}
+
+ZTEST(fcu, test_voltage_bursts)
+{
+	/* Same 12-byte environment packet for noise around full scale, a
+	 * dropout, a persistent fault, recovery and a genuine voltage change. */
+	const int samples[] = {
+		3476, 3475, 3477, 3300, 4095,
+		3478, 0, 3479, 3478, 3474, 3478,
+		-EIO, 3300, 3300, 3300, 3300, 3300,
+		0, 3300, 0,
+		-ETIMEDOUT, 4096,
+		4095, 4095, 4095, 4095, 4095,
+		2800, 2800, 2800, 2800, 2800,
+	};
+	const uint16_t expected[] = {1000, 1001, 950, 0, 0, 1179, 806};
+	uint8_t data[12];
+
+	fcu_status.adc = true;
+	adc_samples = samples;
+	adc_left = ARRAY_SIZE(samples);
+	for (size_t i = 0; i < ARRAY_SIZE(expected); i++) {
+		environment_frame(data, i * 500, -50);
+		zassert_equal(sys_get_le16(data + 6), expected[i], "burst %u", (unsigned)i);
+		zassert_equal(fcu_status.battery, expected[i]);
+	}
+	zassert_equal(adc_left, 0);
 }
 
 ZTEST(fcu, test_measurements)

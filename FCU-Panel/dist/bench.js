@@ -329,7 +329,8 @@ const BenchTools = (() => {
       if(tab==='motors'){
         const powerOk=voltageSafe(t);
         const driveReady=fresh && powerOk && !task && !samples;
-        set('driveV',t-envAt<1200 && env?.volts?env.volts.toFixed(2)+' V':'— V');
+        set('driveV',FCU.voltageText(t-envAt<1200 ? env : null)+' V');
+        $('driveV').classList.toggle('danger',t-envAt<1200 && !powerOk);
         $('proof').disabled=!ready || t<rest;
         set('proofState',task==='proof'?'בודק…':!proof?'יש לבדוק את הקישור':!fresh?'ממתין לחיישנים':!powerOk?'בדוק מתח סוללה':demo?'בדיקה מדומה':'הבקר ענה');
         $('proofState').classList.toggle('good',!!(proof && fresh && powerOk));
