@@ -127,8 +127,8 @@ const Remote = (() => {
     $('rcNormal').onclick=()=>selectPower(false);
     $('rcSport').onclick=()=>selectPower(true);
     $('rcStop').onclick=()=>stop();
-    // A completed click or Enter starts one neutral handshake. The board
-    // samples continuously in LISTEN and remains the authority on readiness.
+    // A completed click or Enter starts one neutral handshake. As of build 14,
+    // sensor checks apply on the first positive throttle frame.
     arm.onclick=e=>{
       if(e.isTrusted && e.button===0 && e.detail<=1 && enabled())start();
     };
@@ -351,8 +351,8 @@ const Remote = (() => {
         keys.has('Space')?'שחרור רווח עוצר מיד את פקודות המנועים.':
         left!==null?'שחרור הסטיק השמאלי עוצר מיד את פקודות המנועים.':'התחל בתחתית הסטיק השמאלי או החזק רווח ולחץ W.';
       set('rcMessage',message || (changing?'ממתין לאישור מהבקר.':active?hint:
-        busy?'שמור את הלוח ישר וללא תנועה.':ready?(local?'אפשר להתנסות בשלט ללא חיבור לחומרה.':
-        real?'הדריכה מאפשרת הפעלת מנועים. הנח את הרחפן ישר ויציב לפני הלחיצה.':'הנח את הרחפן ישר ויציב. בתרגול היציאות נעולות.'):
+        busy?'ממתין לאישור במצערת אפס.':ready?(local?'אפשר להתנסות בשלט ללא חיבור לחומרה.':
+        real?'לחיצה אחת דורכת במצערת אפס. לפני העלאת המצערת הנח את הרחפן ישר ויציב.':'בתרגול היציאות נעולות. הנח את הרחפן ישר ויציב לפני העלאת המצערת.'):
         radio.active?.trial?'השלט נעול עד לאישור גרסת הניסיון בלשונית אבחון.':
         radio.active?.legacy?'לשימוש בשלט עדכן את הבקר לגרסת V2.':
         mode()==='live'?'נדרש בקר DRNTEST 3.0 ומעלה.':'להתחלה, התחבר לבקר או בחר במצב הדגמה.'));

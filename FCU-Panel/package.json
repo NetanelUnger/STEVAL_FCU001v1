@@ -1,6 +1,6 @@
 {
   "name": "steval-fcu001v1-panel",
-  "version": "3.1.13",
+  "version": "3.1.14",
   "private": true,
   "engines": {
     "node": ">=22.13.0"

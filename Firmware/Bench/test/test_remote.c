@@ -32,15 +32,19 @@ static void advance(int n){
     for(int i=0;i<n;i++){
         timer.CR1&=~TIM_CR1_CEN;
         rc_tick(++ms);
-        if(mode!=DRIVE)assert(!timer.CCER);
+        if(mode!=DRIVE || !started)assert(!timer.CCER);
         rc_poll(ms);
     }
 }
 static void stopped(void){
-    assert(mode<2 && !timer.CCER && !(timer.CR1&TIM_CR1_CEN));
+    assert(mode<2 && !started && !timer.CCER && !(timer.CR1&TIM_CR1_CEN));
 }
 static void command(const char *s){assert(rc_command((const uint8_t*)s,strlen(s)));}
 static void packet(int which){assert(rc_command(cases[which],sizeof cases[which]));}
+static void practice_throttle(void){
+    uint8_t frame[8]={profile==&sport_profile?SPORT_FRAME:NORMAL_FRAME,0,1,0,50};
+    assert(rc_command(frame,sizeof frame) && started && mode==PRACTICE);
+}
 static void prepare(void){
     command("rc:on");assert(!strcmp(response,"R:QUIET"));
     advance(750);command("rc:prep");assert(!strcmp(response,"R:READY"));
@@ -48,6 +52,37 @@ static void prepare(void){
 static void spinning(void){
     prepare();packet(0);assert(!strcmp(response,"R:ARMED"));assert(!timer.CCER);
     packet(1);advance(110);assert(timer.CCER==0x1111);assert(timer.CCR1==timer.CCR2 && timer.CCR2==timer.CCR3 && timer.CCR3==timer.CCR4);
+}
+static void test_neutral_arm(void){
+    for(int sport=0;sport<=1;sport++)for(int live=0;live<=1;live++){
+        const int arm=live?(sport?20:0):(sport?18:3);
+        const char *ack=live?(sport?"R:SPORTARM":"R:ARMED"):(sport?"R:SPORTTEST":"R:TEST");
+        supply=0;good_sample=-1;accel[2]=-1000;
+        command("rc:on");command("rc:prep");packet(arm);
+        assert(!strcmp(response,ack) && !started && !timer.CCER);
+        advance(110);good_sample=1;advance(80);
+        assert(mode==(live?DRIVE:PRACTICE) && !started && !timer.CCER);
+        packet(arm+1);stopped();assert(!strcmp(response,"R:LEVEL"));
+        supply=950;accel[2]=1000;advance(750);stopped();
+        packet(arm+1);stopped(); /* No deferred start or replay after recovery. */
+        command("rc:on");command("rc:prep");packet(arm);
+        assert(!strcmp(response,ack) && !started);
+        uint8_t frame[8];memcpy(frame,cases[arm],sizeof frame);
+        for(int i=1;i<=5;i++){
+            advance(150);frame[2]=i;assert(rc_command(frame,sizeof frame));
+            assert(mode==(live?DRIVE:PRACTICE) && !started && !timer.CCER);
+        }
+        frame[2]=6;frame[4]=50;assert(rc_command(frame,sizeof frame));
+        advance(70);assert(started && demand[0] && !!timer.CCER==live);
+        rc_reset();stopped();
+    }
+    command("rc:on");command("rc:prep");packet(0);packet(1);
+    stopped();assert(!strcmp(response,"R:IMU"));
+    supply=0;good_sample=-1;prepare();packet(0);
+    for(int i=0;i<150;i++){frame_at=ms;advance(199);assert(mode==DRIVE && !started);}
+    frame_at=ms;advance(150);stopped();assert(!strcmp(response,"R:IDLE"));
+    good_sample=1;supply=950;rc_reset();
+    puts("PASS immediate neutral arm, locked outputs, first throttle validation, recovery, idle and replay");
 }
 static void test_mixer(void){
     float m[4];
@@ -67,7 +102,7 @@ static void test_mixer(void){
     mix_rc(90,0,70,-135,m);
     assert(m[1]>m[0] && m[2]>m[0] && m[3]-m[1]==140);
     for(int axis=0;axis<2;axis++)for(int sign=-1;sign<=1;sign+=2){
-        prepare();packet(3);assert(mode==PRACTICE);
+        prepare();packet(3);practice_throttle();
         accel[axis]=sign*180;
         input[0]=50;advance(170);
         int pitch=(int)demand[1]+demand[2]-demand[0]-demand[3];
@@ -80,6 +115,8 @@ static void test_mixer(void){
 /* A level, restrained frame. Refresh synthetic packets at 20 Hz without
  * simulating a flight plant. Positive differences mean right / forward. */
 static void held_controls(int roll,int pitch,int duration) {
+    if(!started)practice_throttle();
+    assert(started);
     input[0]=55;input[2]=roll;input[3]=pitch;
     while(duration>0) {
         int n=duration>50?50:duration;
@@ -91,21 +128,22 @@ static int roll_diff(void){return (int)demand[2]+demand[3]-demand[0]-demand[1];}
 static int pitch_diff(void){return (int)demand[0]+demand[3]-demand[1]-demand[2];}
 static void test_arm_level(void){
     /* Arm from a different resting position each time. The gyro bias and
-     * the level are frozen together on the neutral packet. */
+     * the level are frozen together on first throttle. */
     for(int sport=0;sport<=1;sport++)for(int sign=-1;sign<=1;sign+=2){
         accel[0]=sign*55;accel[1]=sign*75;rates[0]=19;rates[1]=-3;
-        prepare();packet(sport?18:3);assert(mode==PRACTICE);
+        prepare();packet(sport?18:3);assert(mode==PRACTICE && !started);
+        practice_throttle();
         assert(horizon[0]*sign>4 && horizon[1]*sign<-3);
         held_controls(0,0,900);
         assert(abs(pitch_diff())<=4 && abs(roll_diff())<=4);
         assert(fabsf(relative_angle(0))<.01f && fabsf(relative_angle(1))<.01f);
         assert(abs(i16((uint8_t*)response+13))<=1 && abs(i16((uint8_t*)response+15))<=1);
         float saved=horizon[0];
-        /* Moving after arming must produce a correction, not relearn level. */
+        /* Moving after takeoff must produce a correction, not relearn level. */
         accel[1]=0;held_controls(0,0,1200);
         assert(pitch_diff()*sign<-50 && horizon[0]==saved);
         command("!");stopped();assert(!horizon[0] && !horizon[1]);
-        advance(730);command("rc:prep");packet(sport?18:3);
+        advance(730);command("rc:prep");packet(sport?18:3);practice_throttle();
         assert(mode==PRACTICE && !horizon[0] && horizon[1]*sign<-3);
         held_controls(0,0,400);assert(abs(pitch_diff())<=4 && abs(roll_diff())<=4);
         rc_reset();
@@ -121,18 +159,21 @@ static void test_arm_level(void){
     }
     /* A small change during a long wait does not leave an exponential tail. */
     command("rc:on");advance(3000);accel[1]=20;rates[0]=10;advance(705);
-    command("rc:prep");packet(3);assert(mode==PRACTICE);
+    command("rc:prep");packet(3);assert(mode==PRACTICE);packet(4);
     assert(fabsf(horizon[0]-1.15f)<.01f && fabsf(bias[0]-1)<.001f);
     rc_reset();accel[1]=rates[0]=0;
     /* Slow drift passes the per-sample gate, but not the full-window check. */
     command("rc:on");advance(800);
     for(int i=0;i<140;i++){accel[1]=i/4;advance(5);}
     assert(still==STILL_SAMPLES);command("rc:prep");packet(0);
+    assert(mode==DRIVE && !started);packet(1);
     stopped();assert(!strcmp(response,"R:LEVEL") && !horizon[0]);accel[1]=0;
-    /* Motion or stale data near the arm packet invalidates readiness. */
+    /* Motion or stale data invalidates takeoff readiness. */
     prepare();rates[0]=100;advance(5);rates[0]=0;advance(400);packet(3);
+    assert(mode==PRACTICE && !started);packet(4);
     stopped();assert(!strcmp(response,"R:LEVEL"));
     prepare();good_sample=-1;advance(5);good_sample=1;advance(350);packet(0);
+    assert(mode==DRIVE && !started);packet(1);
     stopped();assert(!strcmp(response,"R:LEVEL"));
     /* The takeoff reference cannot raise the physical tilt limit. */
     accel[1]=90;spinning();rates[0]=4450;advance(120);rates[0]=0;
@@ -174,15 +215,15 @@ static void test_mount(void){
     for(int sport=0;sport<=1;sport++){
         prepare();assert(level==STILL_SAMPLES);
         packet(sport?20:0);assert(mode==DRIVE && !timer.CCER);
-        assert(fabsf(horizon[0])<.15f && fabsf(horizon[1])<.15f);
-        packet(sport?21:1);advance(100);assert(abs(pitch_diff())<=4 && abs(roll_diff())<=4);
+        packet(sport?21:1);assert(fabsf(horizon[0])<.15f && fabsf(horizon[1])<.15f);
+        advance(100);assert(abs(pitch_diff())<=4 && abs(roll_diff())<=4);
         accel[1]-=155;advance(120);assert(pitch_diff()<-15);
         rc_reset();memcpy(accel,current,sizeof accel);
     }
     /* Regression: this pose missed the prior fixed 6 degree gate. Replay
      * the earlier tilt recording with its own original installation. */
     mount_reference(-42,185,1007);
-    prepare();packet(0);stopped();assert(!strcmp(response,"R:LEVEL"));
+    prepare();packet(0);assert(mode==DRIVE && !started);packet(1);stopped();assert(!strcmp(response,"R:LEVEL"));
     assert(angle[0]<-6.4f && angle[0]>-6.9f);
     for(int sample=0;sample<4;sample++)for(int sport=0;sport<=1;sport++){
         memcpy(accel,recorded[0],sizeof accel);
@@ -216,7 +257,7 @@ static void test_trip(void){
     assert(i16(event+7)>i16(event+5) && i16(event+9)>i16(event+11));
     spinning();rates[1]=7000;advance(6);rates[1]=0;rc_reset();
     command("rc:on");advance(350);assert(trips==2);
-    prepare();packet(3);input[0]=50;rates[2]=6500;advance(6);rates[2]=0;
+    prepare();packet(3);packet(4);rates[2]=6500;advance(6);rates[2]=0;
     stopped();advance(250);assert(trips==2);rc_reset();
     puts("PASS one diagnostic after cut only, retained through stop, no leak to another link or practice");
 }
@@ -243,8 +284,9 @@ static void test_right_stick(void){
     assert(roll_diff()<0 && pitch_diff()<0);
     held_controls(-50,0,100);
     assert(roll_diff()<0 && !pitch_diff());
-    packet(4);rc_reset();
+    rc_reset();
     assert(last_setpoint[0]==0 && last_setpoint[1]==0 && slow_setpoint[0]==0 && slow_setpoint[1]==0);
+    prepare();packet(3);packet(4);
     for(int i=0;i<2;i++){
         angle[i]=0;
         assert(tilt_lead(i,15,-20,.005f)==0);
@@ -254,6 +296,7 @@ static void test_right_stick(void){
         assert(tilt_lead(i,15,90,.005f)==35);
         assert(tilt_lead(i,0,-20,.005f)==0);
     }
+    rc_reset();
 }
 static void test_direction_targets(void){
     for(int sport=0;sport<=1;sport++){
@@ -303,6 +346,7 @@ int main(void){
     _setmode(_fileno(stdin),_O_BINARY);
     assert(fread(cases,1,sizeof cases,stdin)==sizeof cases);
     bench_init();rc_reset();stopped();
+    test_neutral_arm();
     test_mixer();
     test_arm_level();
     test_mount();
@@ -312,11 +356,16 @@ int main(void){
     test_sport();
     prepare();packet(2);stopped();assert(!strcmp(response,"R:ZERO"));
     prepare();advance(1201);packet(0);stopped();assert(!strcmp(response,"R:ZERO"));
-    accel[0]=180;prepare();packet(0);stopped();assert(!strcmp(response,"R:LEVEL"));accel[0]=0;
-    supply=840;prepare();packet(0);stopped();assert(!strcmp(response,"R:BAT"));supply=950;
-    supply=0;prepare();packet(0);stopped();assert(!strcmp(response,"R:BAT"));
-    supply=1001;prepare();packet(20);stopped();assert(!strcmp(response,"R:BAT"));
+    accel[0]=180;prepare();packet(0);assert(mode==DRIVE && !started);packet(1);
+    stopped();assert(!strcmp(response,"R:LEVEL"));accel[0]=0;
+    const uint16_t bad_voltage[]={0,840,869,1001,1011};
+    for(int i=0;i<5;i++)for(int sport=0;sport<=1;sport++){
+        supply=bad_voltage[i];prepare();packet(sport?20:0);advance(110);
+        assert(mode==DRIVE && !started && !timer.CCER);
+        packet(sport?21:1);stopped();assert(!strcmp(response,"R:BAT"));
+    }
     supply=1000;prepare();packet(0);assert(mode==DRIVE && !timer.CCER);
+    packet(1);assert(started);
     supply=0;advance(41);stopped();assert(!strcmp(response,"R:BAT"));supply=950;
     prepare();packet(0);advance(250);stopped();assert(!strcmp(response,"R:LINK"));
     prepare();packet(3);assert(mode==PRACTICE);packet(4);advance(130);

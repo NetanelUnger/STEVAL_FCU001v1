@@ -20,7 +20,9 @@ static const RcProfile sport_profile={880,1500,.22f,.23f};
 static const RcProfile *profile=&normal_profile;
 enum { CMD_MS=250, LOOP_MS=5, IMU_MS=20, VOLT_MS=100, ZERO_MS=30000, STILL_SAMPLES=140, MIX_MS=150 };
 enum { HEALTHY, LINK, SENSOR, POWER, TIPPED, IDLE };
-static volatile uint8_t mode, fault;
+/* An armed session starts at zero. Only a validated, positive throttle
+ * packet can enable the mixer and the one-shot sequencer for this session. */
+static volatile uint8_t mode, fault, started;
 static volatile uint32_t frame_at, imu_at, voltage_at;
 static volatile uint16_t demand[4];
 static uint8_t prepared_rc;
@@ -34,7 +36,7 @@ static float bias[3],angle[2],integ[3],previous[3],filtered[3],thrust;
 /* The filter and tilt cutoff stay in the fixed installation frame. Only
  * feedback and the practice display use the pilot's takeoff reference. */
 static float horizon[2];
-static float relative_angle(unsigned i) { return angle[i]-horizon[i]; }
+static float relative_angle(unsigned i) { return started ? angle[i]-horizon[i] : 0; }
 static float last_setpoint[2],slow_setpoint[2];
 static unsigned still,level;
 static int16_t window[STILL_SAMPLES][5]; /* centidegrees, then gyro in 0.1 deg/s */
@@ -58,7 +60,7 @@ static void clear_control(void) {
 }
 static void stop_rc(uint8_t next) {
     uint32_t saved=__get_PRIMASK();__disable_irq();
-    mode=next;fault=HEALTHY;cut();
+    mode=next;fault=HEALTHY;started=0;cut();
     __set_PRIMASK(saved);
     prepared_rc=0;expected=0;still=level=0;
     memset(horizon,0,sizeof horizon);
@@ -75,10 +77,10 @@ uint8_t rc_quiet(void) { return mode!=OFF; }
 void rc_tick(uint32_t now) {
     if(mode<PRACTICE || fault) return;
     if(now-frame_at>=CMD_MS) fault=LINK;
-    else if(now-imu_at>=IMU_MS) fault=SENSOR;
-    else if(now-voltage_at>=VOLT_MS) fault=POWER;
+    else if(started && now-imu_at>=IMU_MS) fault=SENSOR;
+    else if(started && now-voltage_at>=VOLT_MS) fault=POWER;
     if(fault){cut();return;}
-    if(mode!=DRIVE || (TIM4->CR1 & TIM_CR1_CEN)) return;
+    if(!started || mode!=DRIVE || (TIM4->CR1 & TIM_CR1_CEN)) return;
     if(!(demand[0]|demand[1]|demand[2]|demand[3])) { cut(); return; }
     TIM4->CCR1=900-demand[0];TIM4->CCR2=900-demand[1];
     TIM4->CCR3=900-demand[2];TIM4->CCR4=900-demand[3];
@@ -95,7 +97,7 @@ static void prepare_rc(void) {
 }
 
 /* Retain the last 140 consecutive stationary samples. A moving average
- * with an infinite tail would carry the position at tab entry into arm. */
+ * with an infinite tail would carry the position at tab entry into takeoff. */
 static void observe_rest(const float measured[2],const int16_t g[3]) {
     if(!still){oldest=0;memset(sums,0,sizeof sums);}
     int16_t row[5]={(int16_t)roundf(measured[0]*100),(int16_t)roundf(measured[1]*100),
@@ -110,8 +112,8 @@ static void observe_rest(const float measured[2],const int16_t g[3]) {
     for(int i=0;i<3;i++)bias[i]=.1f*sums[i+2]/still;
 }
 
-/* Reject gradual movement too. This scan runs only for the first
- * neutral packet, with the outputs still disabled. */
+/* Reject gradual movement too. This scan runs only at first throttle,
+ * with the outputs still disabled. */
 static int steady_window(void) {
     if(still!=STILL_SAMPLES)return 0;
     for(int axis=0;axis<2;axis++){
@@ -138,20 +140,24 @@ static void accept(const uint8_t *p) {
     const RcProfile *requested=p[0]==SPORT_FRAME?&sport_profile:&normal_profile;
     if(!seq){
         if(mode!=LISTEN || !prepared_rc || now-prepared_rc_at>=1200 || (p[4]|p[5]|p[6]|p[7])) {reject("R:ZERO");return;}
-        if(now-imu_at>=IMU_MS){reject("R:IMU");return;}
-        if(!steady_window() || (target==DRIVE && level<STILL_SAMPLES)){reject("R:LEVEL");return;}
-        if(voltage<870 || voltage>1000 || now-voltage_at>=VOLT_MS){reject("R:BAT");return;}
-        /* Once per arm, including practice. A later zero-throttle packet
-         * resets the PID history, never this reference. */
-        memcpy(horizon,angle,sizeof horizon);
         prepared_rc=0;profile=requested;trip[0]=0;
         zero_at=mix_at=now;
     } else if(mode!=target || profile!=requested || now-frame_at>=CMD_MS || fault){reject("R:LINK");return;}
+    if(!started && now-zero_at>=ZERO_MS){reject("R:IDLE");return;}
+    if(!started && next[0]){
+        /* Never queue a takeoff request. On refusal clear the session and
+         * require a new neutral handshake, even if the readings recover. */
+        if(now-imu_at>=IMU_MS){reject("R:IMU");return;}
+        if(!steady_window() || (target==DRIVE && level<STILL_SAMPLES)){reject("R:LEVEL");return;}
+        if(voltage<870 || voltage>1000 || now-voltage_at>=VOLT_MS){reject("R:BAT");return;}
+        memcpy(horizon,angle,sizeof horizon);
+    }
     uint32_t mask=__get_PRIMASK();__disable_irq();
     if(fault){__set_PRIMASK(mask);reject("R:LINK");return;}
     if(input[0] && !next[0]) zero_at=now;
     memcpy(input,next,sizeof input);frame_at=now;
     if(!next[0]) cut();
+    else started=1;
     mode=target;expected++;
     __set_PRIMASK(mask);
     if(!next[0]) clear_control();
@@ -228,7 +234,7 @@ static float throttle_target(int percent) {
 
 /* F4 is practice feedback. F8 is one report AFTER a tilt cut. The first
  * 13 bytes keep the old F4 layout. Angles are signed centidegrees, positive
- * nose up and right side down. Practice is relative to arming. A trip
+ * nose up and right side down. Practice is relative to first throttle. A trip
  * reports the fixed-frame angles used by the cutoff. */
 static void pack_pair(uint8_t *dst,int n) {
     dst[0]=(uint8_t)n;dst[1]=(uint8_t)((uint16_t)n>>8);
@@ -267,7 +273,7 @@ static void update_rc(const int16_t a[3],const int16_t g[3],uint32_t now,unsigne
     float ax=a[0]-trim[0], ay=a[1]-trim[1], az=a[2]-trim[2];
     float norm2=ax*ax+ay*ay+az*az;
     float measured[2]={57.29578f*atan2f(ay,az),57.29578f*atan2f(-ax,sqrtf(ay*ay+az*az))};
-    if(mode==LISTEN) {
+    if(mode==LISTEN || (mode>=PRACTICE && !started)) {
         if(elapsed>=IMU_MS || norm2<846400 || norm2>1166400 || az<900 ||
            fabsf(measured[0])>20 || fabsf(measured[1])>20 ||
            fabsf(g[0]*.1f)>7 || fabsf(g[1]*.1f)>7 || fabsf(g[2]*.1f)>7) {
@@ -276,7 +282,7 @@ static void update_rc(const int16_t a[3],const int16_t g[3],uint32_t now,unsigne
         if(still && (fabsf(measured[0]-angle[0])>1.5f || fabsf(measured[1]-angle[1])>1.5f)){
             still=level=0;return;
         }
-        /* Keep the original installation-relative DRIVE arming window. */
+        /* Keep the installation-relative DRIVE takeoff window. */
         if(fabsf(measured[0])>6 || fabsf(measured[1])>6)level=0;
         else if(level<STILL_SAMPLES)level++;
         observe_rest(measured,g);
@@ -335,12 +341,13 @@ static void update_rc(const int16_t a[3],const int16_t g[3],uint32_t now,unsigne
 
 void rc_poll(uint32_t now) {
     if(fault){reject(fault==SENSOR?"R:IMU":fault==POWER?"R:BAT":"R:LINK");return;}
+    if(mode>=PRACTICE && !started && now-zero_at>=ZERO_MS){reject("R:IDLE");return;}
     if(mode==LISTEN && trip[0] && !prepared_rc && now-trip_at>=120){
         bench_send(trip,sizeof trip);trip[0]=0;
     }
     if(now-voltage_at>=40){
         voltage=bench_voltage();voltage_at=now;
-        if(mode>=PRACTICE && (voltage<825 || voltage>1010)){reject("R:BAT");return;}
+        if(started && (voltage<825 || voltage>1010)){reject("R:BAT");return;}
     }
     unsigned elapsed=now-imu_at;
     if(elapsed<LOOP_MS)return;
@@ -349,7 +356,7 @@ void rc_poll(uint32_t now) {
     if(status<=0) {
         if(status<0 || elapsed>=IMU_MS) {
             still=level=0;
-            if(mode>=PRACTICE)reject("R:IMU");
+            if(started)reject("R:IMU");
         }
         return;
     }
